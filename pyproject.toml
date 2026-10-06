@@ -12,6 +12,8 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "pytest>=9.1.1",
+    "pytest-django>=4.14.0",
     "ruff>=0.16.10",
     "ty>=0.0.84",
 ]
@@ -25,3 +27,7 @@ select = ["E", "W", "F", "I", "B", "UP", "DJ"]
 
 [tool.ruff.lint.per-file-ignores]
 "**/migrations/*" = ["E501"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+python_files = ["tests.py", "test_*.py"]
