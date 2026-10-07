@@ -27,7 +27,7 @@ class ReporterType(models.TextChoices):
 
 class Issue(models.Model):
     room = models.ForeignKey(
-        Room, on_delete=models.PROTECT, related_name="issues" 
+        Room, on_delete=models.PROTECT, related_name="issues"
     )
     category = models.CharField(max_length=20, choices=Category.choices)
     description = models.TextField()
