@@ -1,0 +1,58 @@
+from django.conf import settings
+from django.db import models
+
+from rooms.models import Room
+
+
+class Category(models.TextChoices):
+    MISSING_EQUIPMENT = "missing_equipment", "Missing equipment"
+    BROKEN_EQUIPMENT = "broken_equipment", "Broken equipment"
+    IT_AV = "it_av", "IT/AV"
+    CLEANING = "cleaning", "Cleaning"
+    OTHER = "other", "Other"
+
+
+class Status(models.TextChoices):
+    OPEN = "open", "Open"
+    IN_PROGRESS = "in_progress", "In progress"
+    RESOLVED = "resolved", "Resolved"
+    REJECTED = "rejected", "Rejected"
+
+
+class ReporterType(models.TextChoices):
+    STUDENT = "student", "Student"
+    TEACHER = "teacher", "Teacher"
+    OTHER = "other", "Other"
+
+
+class Issue(models.Model):
+    room = models.ForeignKey(
+        Room, on_delete=models.PROTECT, related_name="issues" 
+    )
+    category = models.CharField(max_length=20, choices=Category.choices)
+    description = models.TextField()
+    status = models.CharField(
+        max_length=20, choices=Status.choices, default=Status.OPEN
+    )
+    reporter_type = models.CharField(
+        max_length=20,
+        choices=ReporterType.choices,
+        default=ReporterType.OTHER,
+    )
+    reporter_email = models.EmailField(blank=True)
+    assignee = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="assigned_issues",
+        limit_choices_to={"is_staff": True},
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return f"{self.room}: {self.category}"
