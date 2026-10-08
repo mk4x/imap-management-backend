@@ -31,7 +31,7 @@ jobs:
           --health-retries 5
 
     env:
-      SECRET_KEY: ci-secret-key
+      SECRET_KEY: ci-secret-key-that-is-long-enough-for-jwt
       DEBUG: "False"
       ALLOWED_HOSTS: localhost
       DATABASE_URL: postgres://imap:imap@localhost:5432/imap
