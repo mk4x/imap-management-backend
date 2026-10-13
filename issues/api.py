@@ -79,3 +79,12 @@ def list_issues(
     if reporter_email:
         issues = issues.filter(reporter_email=reporter_email)
     return issues
+
+
+@router.get("/issues/{issue_id}", response=IssueOut, auth=StaffAuth())
+def get_issue(request: HttpRequest, issue_id: int):
+    issue = get_object_or_404(Issue.objects.select_related("room"), pk=issue_id)
+    return issue
+
+
+

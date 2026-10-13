@@ -89,3 +89,12 @@ def test_list_issues_filters_by_status(client, staff, room):
     assert response.status_code == 200
     assert len(response.json()["items"]) == 1
     assert response.json()["items"][0]["description"] == "Issue 1"
+
+def test_get_issue(client, staff, room):
+    issue = Issue.objects.create(
+        room=room, category="it_av", description="Issue 1", status=Status.OPEN
+    )
+    token = login(client, staff.username, "secret").json()["access"]
+    response = client.get(f"/api/v1/issues/{issue.pk}", headers=headers(token))
+    assert response.status_code == 200
+    assert response.json()["description"] == "Issue 1"
