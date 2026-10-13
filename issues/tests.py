@@ -74,7 +74,6 @@ def test_list_issues(client, staff):
     assert response.json()[0]["id"] == new_issue.pk
 
 
-
 def test_list_issues_filters_by_status(client, staff, room):
     Issue.objects.create(
         room=room, category="it_av", description="Issue 1", status=Status.OPEN
