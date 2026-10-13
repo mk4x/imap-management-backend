@@ -52,10 +52,28 @@ def list_issues(
     request: HttpRequest,
     status: Status | None = None,
     building: str | None = None,
+    room: str | None = None,
+    category: Category | None = None,
+    assignee: str | None = None,
+    reporter_type: ReporterType | None = None,
+    created_at: datetime | None = None,
+    reporter_email: EmailStr | None = None,
 ):
     issues = Issue.objects.select_related("room")
     if status:
         issues = issues.filter(status=status)
     if building:
         issues = issues.filter(room__building__iexact=building)
+    if room:
+        issues = issues.filter(room__code__iexact=room)
+    if category:
+        issues = issues.filter(category=category)
+    if assignee:
+        issues = issues.filter(assignee__username__iexact=assignee)
+    if reporter_type:
+        issues = issues.filter(reporter_type=reporter_type)
+    if created_at:
+        issues = issues.filter(created_at__gte=created_at)
+    if reporter_email:
+        issues = issues.filter(reporter_email=reporter_email)
     return issues
