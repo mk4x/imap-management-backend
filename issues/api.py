@@ -4,6 +4,7 @@ from django.http import HttpRequest
 from django.shortcuts import get_object_or_404
 from ninja import Field, Router, Schema
 from ninja import Status as ResponseStatus
+from ninja.pagination import paginate
 from pydantic import EmailStr
 
 from accounts.auth import StaffAuth
@@ -48,6 +49,7 @@ def report_issue(request: HttpRequest, token: str, payload: IssueIn):
 
 
 @router.get("/issues", response=list[IssueOut], auth=StaffAuth())
+@paginate
 def list_issues(
     request: HttpRequest,
     status: Status | None = None,
@@ -56,7 +58,7 @@ def list_issues(
     category: Category | None = None,
     assignee: str | None = None,
     reporter_type: ReporterType | None = None,
-    created_at: datetime | None = None,
+    created_after: datetime | None = None,
     reporter_email: EmailStr | None = None,
 ):
     issues = Issue.objects.select_related("room")
@@ -72,8 +74,8 @@ def list_issues(
         issues = issues.filter(assignee__username__iexact=assignee)
     if reporter_type:
         issues = issues.filter(reporter_type=reporter_type)
-    if created_at:
-        issues = issues.filter(created_at__gte=created_at)
+    if created_after:
+        issues = issues.filter(created_at__gte=created_after)
     if reporter_email:
         issues = issues.filter(reporter_email=reporter_email)
     return issues

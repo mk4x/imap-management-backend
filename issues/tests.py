@@ -71,7 +71,7 @@ def test_list_issues(client, staff):
     )
     response = client.get("/api/v1/issues", headers=headers(token))
     assert response.status_code == 200
-    assert response.json()[0]["id"] == new_issue.pk
+    assert response.json()["items"][0]["id"] == new_issue.pk
 
 
 def test_list_issues_filters_by_status(client, staff, room):
@@ -87,5 +87,5 @@ def test_list_issues_filters_by_status(client, staff, room):
     token = login(client, staff.username, "secret").json()["access"]
     response = client.get("/api/v1/issues?status=open", headers=headers(token))
     assert response.status_code == 200
-    assert len(response.json()) == 1
-    assert response.json()[0]["description"] == "Issue 1"
+    assert len(response.json()["items"]) == 1
+    assert response.json()["items"][0]["description"] == "Issue 1"
