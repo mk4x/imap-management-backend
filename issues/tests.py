@@ -1,13 +1,27 @@
 import pytest
+from django.contrib.auth.models import User
 
 from rooms.models import Room
 
-from .models import Issue
+from .models import Issue, Status
 
 
 @pytest.fixture
 def room(db):
     return Room.objects.create(code="U20", building="Odense", floor=1)
+
+
+@pytest.fixture
+def staff(db):
+    return User.objects.create_user("worker", password="secret", is_staff=True)
+
+
+def login(client, username, password):
+    return client.post(
+        "/api/v1/auth/login",
+        {"username": username, "password": password},
+        content_type="application/json",
+    )
 
 
 def report(client, token, data):
@@ -16,6 +30,10 @@ def report(client, token, data):
         data,
         content_type="application/json",
     )
+
+
+def headers(token):
+    return {"Authorization": f"Bearer {token}"}
 
 
 def test_report_issue(client, room):
@@ -36,3 +54,39 @@ def test_report_issue_invalid_category(client, room):
     response = report(client, room.qr_token, data)
     assert response.status_code == 422
     assert not Issue.objects.exists()
+
+
+def test_list_issues_requires_login(client):
+    response = client.get("/api/v1/issues")
+    assert response.status_code == 401
+
+
+def test_list_issues(client, staff):
+    token = login(client, staff.username, "secret").json()["access"]
+    new_issue = Issue.objects.create(
+        room=Room.objects.create(code="U20", building="Odense", floor=1),
+        category="it_av",
+        description="New issue",
+        status=Status.OPEN,
+    )
+    response = client.get("/api/v1/issues", headers=headers(token))
+    assert response.status_code == 200
+    assert response.json()[0]["id"] == new_issue.pk
+
+
+
+def test_list_issues_filters_by_status(client, staff, room):
+    Issue.objects.create(
+        room=room, category="it_av", description="Issue 1", status=Status.OPEN
+    )
+    Issue.objects.create(
+        room=room,
+        category="it_av",
+        description="Issue 2",
+        status=Status.RESOLVED,
+    )
+    token = login(client, staff.username, "secret").json()["access"]
+    response = client.get("/api/v1/issues?status=open", headers=headers(token))
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["description"] == "Issue 1"
