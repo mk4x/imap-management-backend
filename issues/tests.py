@@ -90,6 +90,7 @@ def test_list_issues_filters_by_status(client, staff, room):
     assert len(response.json()["items"]) == 1
     assert response.json()["items"][0]["description"] == "Issue 1"
 
+
 def test_get_issue(client, staff, room):
     issue = Issue.objects.create(
         room=room, category="it_av", description="Issue 1", status=Status.OPEN
@@ -98,3 +99,75 @@ def test_get_issue(client, staff, room):
     response = client.get(f"/api/v1/issues/{issue.pk}", headers=headers(token))
     assert response.status_code == 200
     assert response.json()["description"] == "Issue 1"
+
+
+def patch_issue(client, issue, data, token):
+    return client.patch(
+        f"/api/v1/issues/{issue.pk}",
+        data,
+        content_type="application/json",
+        headers=headers(token),
+    )
+
+
+@pytest.fixture
+def issue(room):
+    return Issue.objects.create(
+        room=room,
+        category="it_av",
+        description="Projector",
+        reporter_type="teacher",
+    )
+
+
+def test_patch_status_leaves_other_fields(client, staff, issue):
+    token = login(client, staff.username, "secret").json()["access"]
+    response = patch_issue(client, issue, {"status": "resolved"}, token)
+    assert response.status_code == 200
+    issue.refresh_from_db()
+    assert issue.status == Status.RESOLVED
+    assert issue.reporter_type == "teacher"
+
+
+def test_patch_assign_and_unassign(client, staff, issue):
+    token = login(client, staff.username, "secret").json()["access"]
+    response = patch_issue(client, issue, {"assignee_id": staff.pk}, token)
+    assert response.status_code == 200
+    assert response.json()["assignee"]["username"] == "worker"
+
+    response = patch_issue(client, issue, {"assignee_id": None}, token)
+    assert response.status_code == 200
+    assert response.json()["assignee"] is None
+
+
+@pytest.mark.parametrize("make_user", [True, False])
+def test_patch_assign_non_staff_rejected(client, staff, issue, make_user):
+    token = login(client, staff.username, "secret").json()["access"]
+    user_id = User.objects.create_user("student").pk if make_user else 9999
+    response = patch_issue(client, issue, {"assignee_id": user_id}, token)
+    assert response.status_code == 400
+    issue.refresh_from_db()
+    assert issue.assignee is None
+
+
+def test_patch_null_status_rejected(client, staff, issue):
+    token = login(client, staff.username, "secret").json()["access"]
+    response = patch_issue(client, issue, {"status": None}, token)
+    assert response.status_code == 400
+
+
+def test_patch_unknown_issue_and_no_token(client, staff, issue):
+    token = login(client, staff.username, "secret").json()["access"]
+    response = client.patch(
+        "/api/v1/issues/9999",
+        {"status": "resolved"},
+        content_type="application/json",
+        headers=headers(token),
+    )
+    assert response.status_code == 404
+    response = client.patch(
+        f"/api/v1/issues/{issue.pk}",
+        {"status": "resolved"},
+        content_type="application/json",
+    )
+    assert response.status_code == 401

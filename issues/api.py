@@ -4,10 +4,11 @@ from django.http import HttpRequest
 from django.shortcuts import get_object_or_404
 from ninja import Field, Router, Schema
 from ninja import Status as ResponseStatus
+from ninja.errors import HttpError
 from ninja.pagination import paginate
 from pydantic import EmailStr
 
-from accounts.auth import StaffAuth
+from accounts.auth import StaffAuth, get_staff_user
 from rooms.api import RoomOut
 from rooms.models import Room
 
@@ -29,14 +30,29 @@ class IssueCreated(Schema):
     created_at: datetime
 
 
+class StaffOut(Schema):
+    id: int
+    username: str
+
+
 class IssueOut(Schema):
     id: int
     category: Category
     description: str
     status: Status
     room: RoomOut
+    assignee: StaffOut | None
     created_at: datetime
     updated_at: datetime
+
+
+class IssueUpdate(Schema):
+    category: Category | None = None
+    description: str | None = Field(None, min_length=1, max_length=2000)
+    status: Status | None = None
+    assignee_id: int | None = None
+    reporter_type: ReporterType | None = None
+    reporter_email: EmailStr | None = None
 
 
 @router.post("/rooms/{token}/issues", response={201: IssueCreated})
@@ -61,7 +77,7 @@ def list_issues(
     created_after: datetime | None = None,
     reporter_email: EmailStr | None = None,
 ):
-    issues = Issue.objects.select_related("room")
+    issues = Issue.objects.select_related("room", "assignee")
     if status:
         issues = issues.filter(status=status)
     if building:
@@ -83,8 +99,28 @@ def list_issues(
 
 @router.get("/issues/{issue_id}", response=IssueOut, auth=StaffAuth())
 def get_issue(request: HttpRequest, issue_id: int):
-    issue = get_object_or_404(Issue.objects.select_related("room"), pk=issue_id)
+    issue = get_object_or_404(
+        Issue.objects.select_related("room", "assignee"), pk=issue_id
+    )
     return issue
 
 
+@router.patch("/issues/{issue_id}", response=IssueOut, auth=StaffAuth())
+def update_issue(request: HttpRequest, issue_id: int, payload: IssueUpdate):
+    issue = get_object_or_404(
+        Issue.objects.select_related("room", "assignee"), pk=issue_id
+    )
+    data = payload.model_dump(exclude_unset=True)
+    for field, value in data.items():
+        if value is None and field != "assignee_id":
+            raise HttpError(400, f"{field} cannot be null")
 
+    assignee_id = data.get("assignee_id")
+    if assignee_id is not None and get_staff_user(assignee_id) is None:
+        raise HttpError(400, "Assignee must be a staff user")
+
+    for field, value in data.items():
+        setattr(issue, field, value)
+    issue.save()
+    issue.refresh_from_db()
+    return issue
