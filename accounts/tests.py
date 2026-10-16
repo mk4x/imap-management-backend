@@ -49,3 +49,18 @@ def test_refresh_token_cannot_be_used_as_access(client, staff):
         "/api/v1/auth/me", headers={"Authorization": f"Bearer {refresh}"}
     )
     assert response.status_code == 401
+
+
+def test_list_staff_users_only_active_staff(client, staff):
+    User.objects.create_user("student")
+    User.objects.create_user("former", is_staff=True, is_active=False)
+    token = create_token(staff.pk, "access")
+    response = client.get(
+        "/api/v1/staff/users", headers={"Authorization": f"Bearer {token}"}
+    )
+    assert response.status_code == 200
+    assert response.json() == [{"id": staff.pk, "username": "worker"}]
+
+
+def test_list_staff_users_requires_staff(client, db):
+    assert client.get("/api/v1/staff/users").status_code == 401
