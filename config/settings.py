@@ -31,6 +31,9 @@ ALLOWED_HOSTS = env("ALLOWED_HOSTS")
 
 CORS_ALLOWED_ORIGINS = env("CORS_ALLOWED_ORIGINS")
 
+# Where a scanned QR code sends the reporter: {FRONTEND_URL}/report/{qr_token}
+FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:5173")
+
 
 # Application definition
 
