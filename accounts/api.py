@@ -61,5 +61,4 @@ def me(request: HttpRequest):
 @router.get("/staff/users", response=list[Me], auth=StaffAuth())
 def list_staff_users(request: HttpRequest):
     User = get_user_model()
-    staff_users = User.objects.filter(is_staff=True)
-    return [{"id": user.pk, "username": user.username} for user in staff_users]
+    return User.objects.filter(is_staff=True, is_active=True)
