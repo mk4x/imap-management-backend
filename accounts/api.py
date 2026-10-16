@@ -1,4 +1,4 @@
-from django.contrib.auth import authenticate
+from django.contrib.auth import authenticate, get_user_model
 from django.http import HttpRequest
 from ninja import Router, Schema
 from ninja.errors import HttpError
@@ -56,3 +56,10 @@ def refresh(request: HttpRequest, payload: RefreshIn):
 @router.get("/auth/me", response=Me, auth=StaffAuth())
 def me(request: HttpRequest):
     return request.user
+
+
+@router.get("/staff/users", response=list[Me], auth=StaffAuth())
+def list_staff_users(request: HttpRequest):
+    User = get_user_model()
+    staff_users = User.objects.filter(is_staff=True)
+    return [{"id": user.pk, "username": user.username} for user in staff_users]
