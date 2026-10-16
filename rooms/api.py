@@ -1,6 +1,16 @@
-from django.http import HttpRequest
+from io import BytesIO
+
+import qrcode
+from django.conf import settings
+from django.db import IntegrityError, transaction
+from django.db.models import ProtectedError
+from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404
-from ninja import Router, Schema
+from ninja import Field, Router, Schema
+from ninja import Status as ResponseStatus
+from ninja.errors import HttpError
+
+from accounts.auth import StaffAuth
 
 from .models import Room
 
@@ -14,6 +24,78 @@ class RoomOut(Schema):
     floor: int
 
 
+class StaffRoomOut(RoomOut):
+    id: int
+
+
+class RoomIn(Schema):
+    code: str = Field(min_length=1, max_length=20)
+    name: str = Field("", max_length=100)
+    building: str = Field(min_length=1, max_length=100)
+    floor: int
+
+
+class RoomPatch(Schema):
+    code: str | None = Field(None, min_length=1, max_length=20)
+    name: str | None = Field(None, max_length=100)
+    building: str | None = Field(None, min_length=1, max_length=100)
+    floor: int | None = None
+
+
+def save_room(room: Room) -> None:
+    # atomic() keeps the failed INSERT/UPDATE from breaking the transaction
+    try:
+        with transaction.atomic():
+            room.save()
+    except IntegrityError as error:
+        raise HttpError(409, "A room with this code already exists") from error
+
+
 @router.get("/rooms/{token}", response=RoomOut)
 def get_room(request: HttpRequest, token: str):
     return get_object_or_404(Room, qr_token=token)
+
+
+@router.get("/staff/rooms", response=list[StaffRoomOut], auth=StaffAuth())
+def list_rooms(request: HttpRequest):
+    return Room.objects.all()
+
+
+@router.post("/staff/rooms", response={201: StaffRoomOut}, auth=StaffAuth())
+def create_room(request: HttpRequest, payload: RoomIn):
+    room = Room(**payload.model_dump())
+    save_room(room)
+    return ResponseStatus(201, room)
+
+
+@router.patch("/staff/rooms/{room_id}", response=StaffRoomOut, auth=StaffAuth())
+def update_room(request: HttpRequest, room_id: int, payload: RoomPatch):
+    room = get_object_or_404(Room, pk=room_id)
+    data = payload.model_dump(exclude_unset=True)
+    for field, value in data.items():
+        if value is None:
+            raise HttpError(400, f"{field} cannot be null")
+        setattr(room, field, value)
+    save_room(room)
+    return room
+
+
+@router.delete("/staff/rooms/{room_id}", response={204: None}, auth=StaffAuth())
+def delete_room(request: HttpRequest, room_id: int):
+    room = get_object_or_404(Room, pk=room_id)
+    try:
+        room.delete()
+    except ProtectedError as error:
+        raise HttpError(409, "Room has issues and cannot be deleted") from error
+    return ResponseStatus(204, None)
+
+
+@router.get("/staff/rooms/{room_id}/qr", auth=StaffAuth())
+def room_qr(request: HttpRequest, room_id: int):
+    room = get_object_or_404(Room, pk=room_id)
+    url = f"{settings.FRONTEND_URL.rstrip('/')}/report/{room.qr_token}"
+    image = BytesIO()
+    qrcode.make(url).save(image)
+    response = HttpResponse(image.getvalue(), content_type="image/png")
+    response["Content-Disposition"] = f'inline; filename="{room.code}.png"'
+    return response
