@@ -22,6 +22,7 @@ class StaffAuth(HttpBearer):
             request.user = user
         return user
 
+
 class SuperuserAuth(StaffAuth):
     def authenticate(self, request: HttpRequest, token: str) -> User | None:
         user = super().authenticate(request, token)
