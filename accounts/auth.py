@@ -1,5 +1,6 @@
 from django.contrib.auth.models import User
 from django.http import HttpRequest
+from ninja.errors import HttpError
 from ninja.security import HttpBearer
 
 from .tokens import read_token
@@ -19,4 +20,12 @@ class StaffAuth(HttpBearer):
         user = get_staff_user(user_id)
         if user is not None:
             request.user = user
+        return user
+
+
+class SuperuserAuth(StaffAuth):
+    def authenticate(self, request: HttpRequest, token: str) -> User | None:
+        user = super().authenticate(request, token)
+        if user is not None and not user.is_superuser:
+            raise HttpError(403, "Superuser required")
         return user
