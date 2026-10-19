@@ -9,9 +9,11 @@ dependencies = [
     "django-environ>=0.14.0",
     "django-ninja>=1.7.1",
     "email-validator>=2.3.0",
+    "gunicorn>=26.2.0",
     "psycopg[binary]>=3.3.6",
     "pyjwt>=2.15.1",
     "qrcode[pil]>=8.2",
+    "whitenoise>=6.12.0",
 ]
 
 [dependency-groups]
