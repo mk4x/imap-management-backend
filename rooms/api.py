@@ -3,12 +3,13 @@ from io import BytesIO
 import qrcode
 from django.conf import settings
 from django.db import IntegrityError, transaction
-from django.db.models import ProtectedError
+from django.db.models import ProtectedError, Q
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404
 from ninja import Field, Router, Schema
 from ninja import Status as ResponseStatus
 from ninja.errors import HttpError
+from ninja.pagination import paginate
 
 from accounts.auth import StaffAuth
 
@@ -22,6 +23,11 @@ class RoomOut(Schema):
     name: str
     building: str
     floor: int
+
+
+class BuildingOut(Schema):
+    building: str
+    floors: list[int]
 
 
 class StaffRoomOut(RoomOut):
@@ -57,8 +63,20 @@ def get_room(request: HttpRequest, token: str):
 
 
 @router.get("/staff/rooms", response=list[StaffRoomOut], auth=StaffAuth())
-def list_rooms(request: HttpRequest):
-    return Room.objects.all()
+@paginate
+def list_rooms(
+    request: HttpRequest,
+    search: str | None = None,
+    building: str | None = None,
+):
+    rooms = Room.objects.all()
+    if search:
+        rooms = rooms.filter(
+            Q(code__icontains=search) | Q(name__icontains=search)
+        )
+    if building:
+        rooms = rooms.filter(building__iexact=building)
+    return rooms
 
 
 @router.post("/staff/rooms", response={201: StaffRoomOut}, auth=StaffAuth())
@@ -99,3 +117,16 @@ def room_qr(request: HttpRequest, room_id: int):
     response = HttpResponse(image.getvalue(), content_type="image/png")
     response["Content-Disposition"] = f'inline; filename="{room.code}.png"'
     return response
+
+
+@router.get("/staff/buildings", response=list[BuildingOut], auth=StaffAuth())
+def list_buildings(request: HttpRequest):
+    floors: dict[str, list[int]] = {}
+    pairs = (
+        Room.objects.order_by("building", "floor")
+        .values_list("building", "floor")
+        .distinct()
+    )
+    for building, floor in pairs:
+        floors.setdefault(building, []).append(floor)
+    return [{"building": b, "floors": f} for b, f in floors.items()]
