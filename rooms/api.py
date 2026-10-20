@@ -11,7 +11,7 @@ from ninja import Status as ResponseStatus
 from ninja.errors import HttpError
 from ninja.pagination import paginate
 
-from accounts.auth import StaffAuth
+from accounts.auth import StaffAuth, SuperuserAuth
 
 from .models import Room
 
@@ -79,14 +79,16 @@ def list_rooms(
     return rooms
 
 
-@router.post("/staff/rooms", response={201: StaffRoomOut}, auth=StaffAuth())
+@router.post("/staff/rooms", response={201: StaffRoomOut}, auth=SuperuserAuth())
 def create_room(request: HttpRequest, payload: RoomIn):
     room = Room(**payload.model_dump())
     save_room(room)
     return ResponseStatus(201, room)
 
 
-@router.patch("/staff/rooms/{room_id}", response=StaffRoomOut, auth=StaffAuth())
+@router.patch(
+    "/staff/rooms/{room_id}", response=StaffRoomOut, auth=SuperuserAuth()
+)
 def update_room(request: HttpRequest, room_id: int, payload: RoomPatch):
     room = get_object_or_404(Room, pk=room_id)
     data = payload.model_dump(exclude_unset=True)
@@ -98,7 +100,9 @@ def update_room(request: HttpRequest, room_id: int, payload: RoomPatch):
     return room
 
 
-@router.delete("/staff/rooms/{room_id}", response={204: None}, auth=StaffAuth())
+@router.delete(
+    "/staff/rooms/{room_id}", response={204: None}, auth=SuperuserAuth()
+)
 def delete_room(request: HttpRequest, room_id: int):
     room = get_object_or_404(Room, pk=room_id)
     try:

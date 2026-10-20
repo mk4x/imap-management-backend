@@ -55,6 +55,12 @@ def auth(db):
 
 
 @pytest.fixture
+def admin_auth(db):
+    admin = User.objects.create_user("admin", is_staff=True, is_superuser=True)
+    return {"Authorization": f"Bearer {create_token(admin.pk, 'access')}"}
+
+
+@pytest.fixture
 def room(db):
     return Room.objects.create(code="U20", building="Odense", floor=1)
 
@@ -78,6 +84,18 @@ def test_room_admin_requires_staff(client, db, method, url):
     assert send(client, method, url, {}, {}).status_code == 401
 
 
+@pytest.mark.parametrize(
+    "method, url",
+    [
+        ("post", "/api/v1/staff/rooms"),
+        ("patch", "/api/v1/staff/rooms/1"),
+        ("delete", "/api/v1/staff/rooms/1"),
+    ],
+)
+def test_room_changes_require_superuser(client, auth, method, url):
+    assert send(client, method, url, auth, {}).status_code == 403
+
+
 def test_list_rooms(client, auth, room):
     response = client.get("/api/v1/staff/rooms", headers=auth)
     assert response.status_code == 200
@@ -95,51 +113,53 @@ def test_list_rooms(client, auth, room):
     }
 
 
-def test_create_room(client, auth):
+def test_create_room(client, admin_auth):
     data = {"code": " u30 ", "building": "Odense", "floor": 3}
-    response = send(client, "post", "/api/v1/staff/rooms", auth, data)
+    response = send(client, "post", "/api/v1/staff/rooms", admin_auth, data)
     assert response.status_code == 201
     assert response.json()["code"] == "U30"
     assert Room.objects.get(code="U30").qr_token
 
 
-def test_create_room_duplicate_code(client, auth, room):
+def test_create_room_duplicate_code(client, admin_auth, room):
     data = {"code": "u20", "building": "Odense", "floor": 1}
-    response = send(client, "post", "/api/v1/staff/rooms", auth, data)
+    response = send(client, "post", "/api/v1/staff/rooms", admin_auth, data)
     assert response.status_code == 409
     assert Room.objects.count() == 1
 
 
-def test_patch_room_changes_only_sent_fields(client, auth, room):
+def test_patch_room_changes_only_sent_fields(client, admin_auth, room):
     url = f"/api/v1/staff/rooms/{room.pk}"
-    response = send(client, "patch", url, auth, {"floor": 4})
+    response = send(client, "patch", url, admin_auth, {"floor": 4})
     assert response.status_code == 200
     room.refresh_from_db()
     assert (room.floor, room.building, room.code) == (4, "Odense", "U20")
 
 
-def test_patch_room_duplicate_code(client, auth, room):
+def test_patch_room_duplicate_code(client, admin_auth, room):
     other = Room.objects.create(code="U30", building="Odense", floor=3)
     url = f"/api/v1/staff/rooms/{other.pk}"
-    response = send(client, "patch", url, auth, {"code": "U20"})
+    response = send(client, "patch", url, admin_auth, {"code": "U20"})
     assert response.status_code == 409
 
 
-def test_patch_room_null_rejected(client, auth, room):
+def test_patch_room_null_rejected(client, admin_auth, room):
     url = f"/api/v1/staff/rooms/{room.pk}"
-    response = send(client, "patch", url, auth, {"floor": None})
+    response = send(client, "patch", url, admin_auth, {"floor": None})
     assert response.status_code == 400
 
 
-def test_delete_room(client, auth, room):
-    response = send(client, "delete", f"/api/v1/staff/rooms/{room.pk}", auth)
+def test_delete_room(client, admin_auth, room):
+    url = f"/api/v1/staff/rooms/{room.pk}"
+    response = send(client, "delete", url, admin_auth)
     assert response.status_code == 204
     assert not Room.objects.exists()
 
 
-def test_delete_room_with_issues(client, auth, room):
+def test_delete_room_with_issues(client, admin_auth, room):
     Issue.objects.create(room=room, category="it_av", description="Broken")
-    response = send(client, "delete", f"/api/v1/staff/rooms/{room.pk}", auth)
+    url = f"/api/v1/staff/rooms/{room.pk}"
+    response = send(client, "delete", url, admin_auth)
     assert response.status_code == 409
     assert Room.objects.exists()
 
