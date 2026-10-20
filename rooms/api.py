@@ -3,12 +3,13 @@ from io import BytesIO
 import qrcode
 from django.conf import settings
 from django.db import IntegrityError, transaction
-from django.db.models import ProtectedError
+from django.db.models import ProtectedError, Q
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404
 from ninja import Field, Router, Schema
 from ninja import Status as ResponseStatus
 from ninja.errors import HttpError
+from ninja.pagination import paginate
 
 from accounts.auth import StaffAuth
 
@@ -57,8 +58,20 @@ def get_room(request: HttpRequest, token: str):
 
 
 @router.get("/staff/rooms", response=list[StaffRoomOut], auth=StaffAuth())
-def list_rooms(request: HttpRequest):
-    return Room.objects.all()
+@paginate
+def list_rooms(
+    request: HttpRequest,
+    search: str | None = None,
+    building: str | None = None,
+):
+    rooms = Room.objects.all()
+    if search:
+        rooms = rooms.filter(
+            Q(code__icontains=search) | Q(name__icontains=search)
+        )
+    if building:
+        rooms = rooms.filter(building__iexact=building)
+    return rooms
 
 
 @router.post("/staff/rooms", response={201: StaffRoomOut}, auth=StaffAuth())

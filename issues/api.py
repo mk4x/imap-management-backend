@@ -9,7 +9,7 @@ from ninja.pagination import paginate
 from pydantic import EmailStr
 
 from accounts.auth import StaffAuth, get_staff_user
-from rooms.api import RoomOut, StaffRoomOut
+from rooms.api import StaffRoomOut
 from rooms.models import Room
 
 from .models import Category, Issue, ReporterType, Status
