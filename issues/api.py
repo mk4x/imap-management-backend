@@ -85,6 +85,7 @@ def list_issues(
     room: str | None = None,
     category: Category | None = None,
     assignee: str | None = None,
+    mine: bool = False,
     reporter_type: ReporterType | None = None,
     created_after: datetime | None = None,
     reporter_email: EmailStr | None = None,
@@ -100,6 +101,8 @@ def list_issues(
         issues = issues.filter(category=category)
     if assignee:
         issues = issues.filter(assignee__username__iexact=assignee)
+    if mine:
+        issues = issues.filter(assignee=request.user)
     if reporter_type:
         issues = issues.filter(reporter_type=reporter_type)
     if created_after:

@@ -193,3 +193,13 @@ def test_track_reported_issue(client, room):
 
 def test_track_unknown_token(client, db):
     assert client.get("/api/v1/reports/unknown").status_code == 404
+
+
+def test_list_issues_mine(client, staff, room):
+    mine = Issue.objects.create(
+        room=room, category="it_av", description="Mine", assignee=staff
+    )
+    Issue.objects.create(room=room, category="it_av", description="Other")
+    token = login(client, staff.username, "secret").json()["access"]
+    response = client.get("/api/v1/issues?mine=true", headers=headers(token))
+    assert [i["id"] for i in response.json()["items"]] == [mine.pk]
