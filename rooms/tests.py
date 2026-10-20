@@ -148,6 +148,7 @@ def test_room_qr_unknown_room(client, auth):
     response = client.get("/api/v1/staff/rooms/9999/qr", headers=auth)
     assert response.status_code == 404
 
+
 def test_list_rooms_search_and_building(client, auth, room):
     Room.objects.create(
         code="U1", name="Auditorium", building="Odense", floor=0
@@ -156,4 +157,15 @@ def test_list_rooms_search_and_building(client, auth, room):
     by_name = client.get(f"{url}?search=audit", headers=auth).json()
     assert [r["code"] for r in by_name["items"]] == ["U1"]
     by_building = client.get(f"{url}?building=odense", headers=auth).json()
-    assert [r["code"] for r in by_building["items"]] == ["U20"]
+    assert [r["code"] for r in by_building["items"]] == ["U1", "U20"]
+
+
+def test_list_buildings(client, auth, room):
+    Room.objects.create(code="U21", building="Odense", floor=1)
+    Room.objects.create(code="U30", building="Odense", floor=3)
+    Room.objects.create(code="I1", building="Imada", floor=0)
+    response = client.get("/api/v1/staff/buildings", headers=auth)
+    assert response.json() == [
+        {"building": "Imada", "floors": [0]},
+        {"building": "Odense", "floors": [1, 3]},
+    ]

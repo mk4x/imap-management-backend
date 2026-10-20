@@ -25,6 +25,11 @@ class RoomOut(Schema):
     floor: int
 
 
+class BuildingOut(Schema):
+    building: str
+    floors: list[int]
+
+
 class StaffRoomOut(RoomOut):
     id: int
 
@@ -112,3 +117,16 @@ def room_qr(request: HttpRequest, room_id: int):
     response = HttpResponse(image.getvalue(), content_type="image/png")
     response["Content-Disposition"] = f'inline; filename="{room.code}.png"'
     return response
+
+
+@router.get("/staff/buildings", response=list[BuildingOut], auth=StaffAuth())
+def list_buildings(request: HttpRequest):
+    floors: dict[str, list[int]] = {}
+    pairs = (
+        Room.objects.order_by("building", "floor")
+        .values_list("building", "floor")
+        .distinct()
+    )
+    for building, floor in pairs:
+        floors.setdefault(building, []).append(floor)
+    return [{"building": b, "floors": f} for b, f in floors.items()]
