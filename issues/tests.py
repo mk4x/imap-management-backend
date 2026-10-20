@@ -180,3 +180,16 @@ def test_issue_includes_room_id_and_reporter(client, staff, issue):
     assert body["room"]["id"] == issue.room.pk
     assert body["reporter_type"] == "teacher"
     assert body["reporter_email"] == ""
+
+
+def test_track_reported_issue(client, room):
+    data = {"category": "it_av", "description": "Projector is not working"}
+    token = report(client, room.qr_token, data).json()["tracking_token"]
+    response = client.get(f"/api/v1/reports/{token}")
+    assert response.status_code == 200
+    assert response.json()["status"] == "open"
+    assert "description" not in response.json()
+
+
+def test_track_unknown_token(client, db):
+    assert client.get("/api/v1/reports/unknown").status_code == 404

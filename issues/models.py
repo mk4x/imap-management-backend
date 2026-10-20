@@ -1,7 +1,13 @@
+import secrets
+
 from django.conf import settings
 from django.db import models
 
 from rooms.models import Room
+
+
+def generate_tracking_token() -> str:
+    return secrets.token_urlsafe(16)
 
 
 class Category(models.TextChoices):
@@ -47,6 +53,12 @@ class Issue(models.Model):
         blank=True,
         related_name="assigned_issues",
         limit_choices_to={"is_staff": True},
+    )
+    tracking_token = models.CharField(
+        max_length=32,
+        unique=True,
+        default=generate_tracking_token,
+        editable=False,
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

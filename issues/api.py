@@ -9,7 +9,7 @@ from ninja.pagination import paginate
 from pydantic import EmailStr
 
 from accounts.auth import StaffAuth, get_staff_user
-from rooms.api import StaffRoomOut
+from rooms.api import RoomOut, StaffRoomOut
 from rooms.models import Room
 
 from .models import Category, Issue, ReporterType, Status
@@ -28,6 +28,7 @@ class IssueCreated(Schema):
     id: int
     status: Status
     created_at: datetime
+    tracking_token: str
 
 
 class StaffOut(Schema):
@@ -44,6 +45,15 @@ class IssueOut(Schema):
     assignee: StaffOut | None
     reporter_type: ReporterType
     reporter_email: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class IssueStatusOut(Schema):
+    id: int
+    category: Category
+    status: Status
+    room: RoomOut
     created_at: datetime
     updated_at: datetime
 
@@ -126,3 +136,10 @@ def update_issue(request: HttpRequest, issue_id: int, payload: IssueUpdate):
     issue.save()
     issue.refresh_from_db()
     return issue
+
+
+@router.get("/reports/{token}", response=IssueStatusOut)
+def track_issue(request: HttpRequest, token: str):
+    return get_object_or_404(
+        Issue.objects.select_related("room"), tracking_token=token
+    )
