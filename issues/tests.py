@@ -171,3 +171,12 @@ def test_patch_unknown_issue_and_no_token(client, staff, issue):
         content_type="application/json",
     )
     assert response.status_code == 401
+
+def test_issue_includes_room_id_and_reporter(client, staff, issue):
+    token = login(client, staff.username, "secret").json()["access"]
+    response = client.get(f"/api/v1/issues/{issue.pk}", headers=headers(token))
+    body = response.json()
+    assert body["room"]["id"] == issue.room.pk
+    assert body["reporter_type"] == "teacher"
+    assert body["reporter_email"] == ""
+
