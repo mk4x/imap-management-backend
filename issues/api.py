@@ -1,7 +1,7 @@
-from django.contrib.auth.models import User
-from typing import cast
 from datetime import datetime
+from typing import cast
 
+from django.contrib.auth.models import User
 from django.http import HttpRequest
 from django.shortcuts import get_object_or_404
 from ninja import Field, Router, Schema
@@ -131,7 +131,7 @@ def update_issue(request: HttpRequest, issue_id: int, payload: IssueUpdate):
     for field, value in data.items():
         if value is None and field != "assignee_id":
             raise HttpError(400, f"{field} cannot be null")
-    
+
     user = cast(User, request.user)
     if "assignee_id" in data and not is_admin(user):
         raise HttpError(403, "Only admins can assign issues")

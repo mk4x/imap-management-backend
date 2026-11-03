@@ -1,8 +1,7 @@
-from accounts.auth import ADMIN_GROUP
-from accounts.tokens import create_token
 import pytest
-from django.contrib.auth.models import User, Group
+from django.contrib.auth.models import Group, User
 
+from accounts.auth import ADMIN_GROUP
 from rooms.models import Room
 
 from .models import Issue, Status
@@ -18,14 +17,19 @@ def staff(db):
     return User.objects.create_user("worker", password="secret", is_staff=True)
 
 
+@pytest.fixture
+def admin(db):
+    user = User.objects.create_user("boss", password="secret", is_staff=True)
+    user.groups.add(Group.objects.get(name=ADMIN_GROUP))
+    return user
+
+
 def login(client, username, password):
     return client.post(
         "/api/v1/auth/login",
         {"username": username, "password": password},
         content_type="application/json",
     )
-
-
 
 
 def report(client, token, data):
@@ -133,8 +137,8 @@ def test_patch_status_leaves_other_fields(client, staff, issue):
     assert issue.reporter_type == "teacher"
 
 
-def test_patch_assign_and_unassign(client, staff, issue):
-    token = login(client, staff.username, "secret").json()["access"]
+def test_patch_assign_and_unassign(client, staff, admin, issue):
+    token = login(client, admin.username, "secret").json()["access"]
     response = patch_issue(client, issue, {"assignee_id": staff.pk}, token)
     assert response.status_code == 200
     assert response.json()["assignee"]["username"] == "worker"
@@ -145,8 +149,8 @@ def test_patch_assign_and_unassign(client, staff, issue):
 
 
 @pytest.mark.parametrize("make_user", [True, False])
-def test_patch_assign_non_staff_rejected(client, staff, issue, make_user):
-    token = login(client, staff.username, "secret").json()["access"]
+def test_patch_assign_non_staff_rejected(client, admin, issue, make_user):
+    token = login(client, admin.username, "secret").json()["access"]
     user_id = User.objects.create_user("student").pk if make_user else 9999
     response = patch_issue(client, issue, {"assignee_id": user_id}, token)
     assert response.status_code == 400
@@ -209,27 +213,15 @@ def test_list_issues_mine(client, staff, room):
     assert [i["id"] for i in response.json()["items"]] == [mine.pk]
 
 
-def patch_issue(client, user, issue, data):
-    token = create_token(user.pk, "access")
-    return client.patch(
-        f"/api/v1/issues/{issue.pk}",
-        data,
-        content_type="application/json",
-        headers={"Authorization": f"Bearer {token}"},
-    )
-
 def test_worker_cannot_assign(client, staff, issue):
-    response = patch_issue(client, staff, issue, {"assignee_id": staff.pk})
+    token = login(client, staff.username, "secret").json()["access"]
+    response = patch_issue(client, issue, {"assignee_id": staff.pk}, token)
     assert response.status_code == 403
+    issue.refresh_from_db()
+    assert issue.assignee is None
 
-
-def test_admin_can_assign(client, staff, issue):
-    admin = User.objects.create_user("boss", is_staff=True)
-    admin.groups.add(Group.objects.get(name=ADMIN_GROUP)) # add boss to admin group
-    response = patch_issue(client, admin, issue, {"assignee_id": staff.pk})
-    assert response.status_code == 200 
-    assert response.json()["assignee"]["id"] == staff.pk
 
 def test_worker_can_still_change_status(client, staff, issue):
-    response = patch_issue(client, staff, issue, {"status": "in_progress"})
+    token = login(client, staff.username, "secret").json()["access"]
+    response = patch_issue(client, issue, {"status": "in_progress"}, token)
     assert response.status_code == 200
