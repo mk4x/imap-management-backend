@@ -48,6 +48,10 @@ class RoomPatch(Schema):
     floor: int | None = None
 
 
+class RoomSearchOut(RoomOut):
+    qr_token: str
+
+
 def save_room(room: Room) -> None:
     # atomic() keeps the failed INSERT/UPDATE from breaking the transaction
     try:
@@ -55,6 +59,27 @@ def save_room(room: Room) -> None:
             room.save()
     except IntegrityError as error:
         raise HttpError(409, "A room with this code already exists") from error
+
+
+def search_rooms(search: str | None, building: str | None):
+    rooms = Room.objects.all()
+    if search:
+        rooms = rooms.filter(
+            Q(code__icontains=search) | Q(name__icontains=search)
+        )
+    if building:
+        rooms = rooms.filter(building__iexact=building)
+    return rooms
+
+
+@router.get("/rooms", response=list[RoomSearchOut])
+@paginate
+def search_public_rooms(
+    request: HttpRequest,
+    search: str,
+    building: str | None = None,
+):
+    return search_rooms(search, building)
 
 
 @router.get("/rooms/{token}", response=RoomOut)
@@ -69,14 +94,7 @@ def list_rooms(
     search: str | None = None,
     building: str | None = None,
 ):
-    rooms = Room.objects.all()
-    if search:
-        rooms = rooms.filter(
-            Q(code__icontains=search) | Q(name__icontains=search)
-        )
-    if building:
-        rooms = rooms.filter(building__iexact=building)
-    return rooms
+    return search_rooms(search, building)
 
 
 @router.post("/staff/rooms", response={201: StaffRoomOut}, auth=SuperuserAuth())
