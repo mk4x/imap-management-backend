@@ -60,6 +60,7 @@ def save_room(room: Room) -> None:
     except IntegrityError as error:
         raise HttpError(409, "A room with this code already exists") from error
 
+
 def search_rooms(search: str | None, building: str | None):
     rooms = Room.objects.all()
     if search:
@@ -70,6 +71,7 @@ def search_rooms(search: str | None, building: str | None):
         rooms = rooms.filter(building__iexact=building)
     return rooms
 
+
 @router.get("/rooms", response=list[RoomSearchOut])
 @paginate
 def search_public_rooms(
@@ -78,6 +80,7 @@ def search_public_rooms(
     building: str | None = None,
 ):
     return search_rooms(search, building)
+
 
 @router.get("/rooms/{token}", response=RoomOut)
 def get_room(request: HttpRequest, token: str):
