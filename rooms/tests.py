@@ -213,7 +213,7 @@ def test_search_rooms_public(client, db):
 
 
 def test_search_nothing_found(client, db):
-    room = Room.objects.create(
+    Room.objects.create(
         code="U20", name="Lecture room", building="Odense", floor=1
     )
     Room.objects.create(code="U10", building="Odense", floor=0)
