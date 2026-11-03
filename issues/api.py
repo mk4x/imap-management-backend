@@ -1,3 +1,5 @@
+from django.contrib.auth.models import User
+from typing import cast
 from datetime import datetime
 
 from django.http import HttpRequest
@@ -8,7 +10,7 @@ from ninja.errors import HttpError
 from ninja.pagination import paginate
 from pydantic import EmailStr
 
-from accounts.auth import StaffAuth, get_staff_user
+from accounts.auth import StaffAuth, get_staff_user, is_admin
 from rooms.api import RoomOut, StaffRoomOut
 from rooms.models import Room
 
@@ -129,6 +131,10 @@ def update_issue(request: HttpRequest, issue_id: int, payload: IssueUpdate):
     for field, value in data.items():
         if value is None and field != "assignee_id":
             raise HttpError(400, f"{field} cannot be null")
+    
+    user = cast(User, request.user)
+    if "assignee_id" in data and not is_admin(user):
+        raise HttpError(403, "Only admins can assign issues")
 
     assignee_id = data.get("assignee_id")
     if assignee_id is not None and get_staff_user(assignee_id) is None:
