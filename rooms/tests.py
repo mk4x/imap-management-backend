@@ -189,3 +189,41 @@ def test_list_buildings(client, auth, room):
         {"building": "Imada", "floors": [0]},
         {"building": "Odense", "floors": [1, 3]},
     ]
+
+
+def test_search_rooms_public(client, db):
+    room = Room.objects.create(
+        code="U20", name="Lecture room", building="Odense", floor=1
+    )
+    Room.objects.create(code="U10", building="Odense", floor=0)
+    response = client.get("/api/v1/rooms", {"search": "u2"})
+    assert response.status_code == 200
+    assert response.json() == {
+        "items": [
+            {
+                "code": "U20",
+                "name": "Lecture room",
+                "building": "Odense",
+                "floor": 1,
+                "qr_token": room.qr_token,
+            }
+        ],
+        "count": 1,
+    }
+
+
+def test_search_nothing_found(client, db):
+    room = Room.objects.create(
+        code="U20", name="Lecture room", building="Odense", floor=1
+    )
+    Room.objects.create(code="U10", building="Odense", floor=0)
+    response = client.get("/api/v1/rooms", {"search": "u3"})
+    assert response.status_code == 200
+    assert response.json() == {
+        "items": [],
+        "count": 0,
+    }
+
+
+def test_search_rooms_requires_search(client, db):
+    assert client.get("/api/v1/rooms").status_code == 422
