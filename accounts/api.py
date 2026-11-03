@@ -1,9 +1,12 @@
-from django.contrib.auth import authenticate, get_user_model
+from typing import Literal
+
+from django.contrib.auth import authenticate
+from django.contrib.auth.models import User
 from django.http import HttpRequest
 from ninja import Router, Schema
 from ninja.errors import HttpError
 
-from .auth import StaffAuth, get_staff_user
+from .auth import StaffAuth, get_role, get_staff_user
 from .tokens import create_token, read_token
 
 router = Router(tags=["auth"])
@@ -30,6 +33,11 @@ class AccessToken(Schema):
 class Me(Schema):
     id: int
     username: str
+    role: Literal["worker", "admin", "superadmin"]
+
+    @staticmethod
+    def resolve_role(obj: User) -> str:
+        return get_role(obj)
 
 
 @router.post("/auth/login", response=TokenPair)
@@ -60,5 +68,6 @@ def me(request: HttpRequest):
 
 @router.get("/staff/users", response=list[Me], auth=StaffAuth())
 def list_staff_users(request: HttpRequest):
-    User = get_user_model()
-    return User.objects.filter(is_staff=True, is_active=True)
+    return User.objects.filter(is_staff=True, is_active=True).prefetch_related(
+        "groups"
+    )
