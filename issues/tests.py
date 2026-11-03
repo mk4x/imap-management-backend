@@ -1,5 +1,7 @@
+from accounts.auth import ADMIN_GROUP
+from accounts.tokens import create_token
 import pytest
-from django.contrib.auth.models import User
+from django.contrib.auth.models import User, Group
 
 from rooms.models import Room
 
@@ -22,6 +24,8 @@ def login(client, username, password):
         {"username": username, "password": password},
         content_type="application/json",
     )
+
+
 
 
 def report(client, token, data):
@@ -203,3 +207,29 @@ def test_list_issues_mine(client, staff, room):
     token = login(client, staff.username, "secret").json()["access"]
     response = client.get("/api/v1/issues?mine=true", headers=headers(token))
     assert [i["id"] for i in response.json()["items"]] == [mine.pk]
+
+
+def patch_issue(client, user, issue, data):
+    token = create_token(user.pk, "access")
+    return client.patch(
+        f"/api/v1/issues/{issue.pk}",
+        data,
+        content_type="application/json",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+def test_worker_cannot_assign(client, staff, issue):
+    response = patch_issue(client, staff, issue, {"assignee_id": staff.pk})
+    assert response.status_code == 403
+
+
+def test_admin_can_assign(client, staff, issue):
+    admin = User.objects.create_user("boss", is_staff=True)
+    admin.groups.add(Group.objects.get(name=ADMIN_GROUP)) # add boss to admin group
+    response = patch_issue(client, admin, issue, {"assignee_id": staff.pk})
+    assert response.status_code == 200 
+    assert response.json()["assignee"]["id"] == staff.pk
+
+def test_worker_can_still_change_status(client, staff, issue):
+    response = patch_issue(client, staff, issue, {"status": "in_progress"})
+    assert response.status_code == 200
