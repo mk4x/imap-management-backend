@@ -314,6 +314,7 @@ def test_claim_issue(client, staff, issue):
     assert response.json()["status"] == "in_progress"
     assert response.json()["assignee"]["id"] == staff.pk
 
+
 def test_claim_already_claimed(client, staff, admin, issue):
     issue.assignee = admin
     issue.status = Status.IN_PROGRESS

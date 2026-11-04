@@ -2,6 +2,7 @@ from datetime import datetime
 from typing import cast
 
 from django.contrib.auth.models import User
+from django.db import transaction
 from django.http import FileResponse, HttpRequest
 from django.shortcuts import get_object_or_404
 from ninja import Field, File, Router, Schema, UploadedFile
@@ -14,7 +15,7 @@ from accounts.auth import StaffAuth, get_staff_user, is_admin
 from issues.photos import MAX_PHOTO_SIZE, MAX_PHOTOS, clean_photo
 from rooms.api import RoomOut, StaffRoomOut
 from rooms.models import Room
-from django.db import transaction
+
 from .models import Category, Issue, IssuePhoto, ReporterType, Status
 
 router = Router(tags=["issues"])
@@ -188,6 +189,7 @@ def get_photo(request: HttpRequest, issue_id: int, photo_id: int):
     photo = get_object_or_404(IssuePhoto, pk=photo_id, issue_id=issue_id)
     return FileResponse(photo.image.open("rb"))
 
+
 @router.post("/issues/{issue_id}/claim", response=IssueOut, auth=StaffAuth())
 def claim_issue(request: HttpRequest, issue_id: int):
     user = cast(User, request.user)
@@ -203,4 +205,3 @@ def claim_issue(request: HttpRequest, issue_id: int):
         issue.status = Status.IN_PROGRESS
         issue.save()
     return issue
-
