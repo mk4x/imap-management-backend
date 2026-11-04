@@ -71,7 +71,6 @@ class Issue(models.Model):
 
 
 class IssuePhoto(models.Model):
-    file_name = models.TextField(max_length=50)
     issue = models.ForeignKey(
         Issue, on_delete=models.CASCADE, related_name="photos"
     )
@@ -82,4 +81,4 @@ class IssuePhoto(models.Model):
         ordering = ["created_at"]
 
     def __str__(self) -> str:
-        return f"{self.file_name}"
+        return "photo"

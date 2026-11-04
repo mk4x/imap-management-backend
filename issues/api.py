@@ -41,7 +41,6 @@ class StaffOut(Schema):
 
 class PhotoOut(Schema):
     id: int
-    file_name: str
     created_at: datetime
 
 
