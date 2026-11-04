@@ -2,10 +2,9 @@ from datetime import datetime
 from typing import cast
 
 from django.contrib.auth.models import User
-from django.core.files.uploadedfile import UploadedFile
 from django.http import FileResponse, HttpRequest
 from django.shortcuts import get_object_or_404
-from ninja import Field, File, Router, Schema
+from ninja import Field, File, Router, Schema, UploadedFile
 from ninja import Status as ResponseStatus
 from ninja.errors import HttpError
 from ninja.pagination import paginate
