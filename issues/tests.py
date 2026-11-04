@@ -8,7 +8,7 @@ from PIL import Image
 from accounts.auth import ADMIN_GROUP
 from rooms.models import Room
 
-from .models import Issue, Status
+from .models import Issue, Status, IssuePhoto
 
 
 @pytest.fixture
@@ -256,3 +256,44 @@ def upload(client, issue, data, name="photo.jpg"):
     )
 
 
+def test_upload_removes_exif(client, issue, media):
+    assert upload(client, issue, make_photo()).status_code == 201
+    photo = IssuePhoto.objects.get(issue=issue)
+    with photo.image.open("rb") as file:
+        assert len(Image.open(file).getexif()) == 0
+
+def test_upload_png(client, issue, media):
+    response = upload(client, issue, make_photo("PNG"), "photo.png")
+    assert response.status_code == 201
+
+
+def test_upload_at_most_three_photos(client, issue, media):
+    for _ in range(3):
+        assert upload(client, issue, make_photo()).status_code == 201
+    assert upload(client, issue, make_photo()).status_code == 400
+
+
+def test_upload_too_large(client, issue, media):
+    data = b"0" * (10 * 1024 * 1024 + 1)
+    assert upload(client, issue, data).status_code == 413
+
+
+def test_upload_not_an_image(client, issue, media):
+    assert upload(client, issue, b"hello").status_code == 400
+    assert not IssuePhoto.objects.exists()
+
+
+def test_photo_only_for_staff(client, staff, issue, media):
+    upload(client, issue, make_photo())
+    photo = IssuePhoto.objects.get(issue=issue)
+    url = f"/api/v1/issues/{issue.pk}/photos/{photo.pk}"
+    assert client.get(url).status_code == 401
+
+    token = login(client, staff.username, "secret").json()["access"]
+    response = client.get(url, headers=headers(token))
+    assert response.status_code == 200
+    assert response["Content-Type"] == "image/jpeg"
+    response.close()
+
+    response = client.get(f"/api/v1/issues/{issue.pk}", headers=headers(token))
+    assert response.json()["photos"][0]["id"] == photo.pk
