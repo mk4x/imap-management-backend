@@ -140,7 +140,6 @@ def test_report_until_resolved(client, users):
     assert issues["count"] == 0
 
 
-
 """
 e2e test #2
 NOTE: assigning means letting another person grab the case while claiming it is
@@ -153,6 +152,7 @@ let the boss try to assign the issue to the worker
 search up all the issues that are "mine" from the worker perspective
 let another worker try to claim it now that
 """
+
 
 def test_admin_assigns_issue(client, users):
     create_room(client)
