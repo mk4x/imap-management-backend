@@ -81,6 +81,5 @@ class IssuePhoto(models.Model):
     class Meta:
         ordering = ["created_at"]
 
-
     def __str__(self) -> str:
         return f"{self.file_name}"
