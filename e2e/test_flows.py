@@ -28,7 +28,7 @@ def users(db):
         "worker": User.objects.create_user(
             "worker", password="secret", is_staff=True
         ),
-        "other": User.objects.create_uer(
+        "other": User.objects.create_user(
             "other", password="secret", is_staff=True
         )
     }
@@ -85,3 +85,16 @@ def jpeg():
     buffer = BytesIO()
     Image.new("RGB", (20,10)).save(buffer, format="JPEG")
     return buffer.getvalue()
+
+"""
+plan for e2e #1
+
+superuser will create a room and staff will print the qr code as an image
+then a student will find the room by name by searching for it
+he/she will then report it with a photo
+worker finds this reported issue, and claims it
+he will look at the photo attached and the text
+he resolves the issue
+"""
+
+
