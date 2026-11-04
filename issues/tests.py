@@ -293,7 +293,7 @@ def test_photo_only_for_staff(client, staff, issue, media):
     response = client.get(url, headers=headers(token))
     assert response.status_code == 200
     assert response["Content-Type"] == "image/jpeg"
-    response.close()
+    assert response.getvalue()
 
     response = client.get(f"/api/v1/issues/{issue.pk}", headers=headers(token))
     assert response.json()["photos"][0]["id"] == photo.pk
