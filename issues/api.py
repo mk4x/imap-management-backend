@@ -37,6 +37,11 @@ class StaffOut(Schema):
     id: int
     username: str
 
+class PhotoOut(Schema):
+    id: int
+    file_name: str
+    created_at: datetime
+
 
 class IssueOut(Schema):
     id: int
@@ -47,6 +52,7 @@ class IssueOut(Schema):
     assignee: StaffOut | None
     reporter_type: ReporterType
     reporter_email: str
+    photos: list[PhotoOut]
     created_at: datetime
     updated_at: datetime
 
@@ -92,7 +98,10 @@ def list_issues(
     created_after: datetime | None = None,
     reporter_email: EmailStr | None = None,
 ):
-    issues = Issue.objects.select_related("room", "assignee")
+    issues = Issue.objects.select_related("room", "assignee").prefetch_related(
+        "photos"
+    ) # prefetch so that we do less queries
+
     if status:
         issues = issues.filter(status=status)
     if building:
@@ -117,7 +126,9 @@ def list_issues(
 @router.get("/issues/{issue_id}", response=IssueOut, auth=StaffAuth())
 def get_issue(request: HttpRequest, issue_id: int):
     issue = get_object_or_404(
-        Issue.objects.select_related("room", "assignee"), pk=issue_id
+        Issue.objects.select_related("room", "assignee").prefetch_related(
+            "photos"
+        ), pk=issue_id
     )
     return issue
 
