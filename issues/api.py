@@ -2,19 +2,21 @@ from datetime import datetime
 from typing import cast
 
 from django.contrib.auth.models import User
-from django.http import HttpRequest
+from django.core.files.uploadedfile import UploadedFile
+from django.http import FileResponse, HttpRequest
 from django.shortcuts import get_object_or_404
-from ninja import Field, Router, Schema
+from ninja import Field, File, Router, Schema
 from ninja import Status as ResponseStatus
 from ninja.errors import HttpError
 from ninja.pagination import paginate
 from pydantic import EmailStr
 
 from accounts.auth import StaffAuth, get_staff_user, is_admin
+from issues.photos import MAX_PHOTO_SIZE, MAX_PHOTOS, clean_photo
 from rooms.api import RoomOut, StaffRoomOut
 from rooms.models import Room
 
-from .models import Category, Issue, ReporterType, Status
+from .models import Category, Issue, IssuePhoto, ReporterType, Status
 
 router = Router(tags=["issues"])
 
@@ -36,6 +38,7 @@ class IssueCreated(Schema):
 class StaffOut(Schema):
     id: int
     username: str
+
 
 class PhotoOut(Schema):
     id: int
@@ -100,7 +103,7 @@ def list_issues(
 ):
     issues = Issue.objects.select_related("room", "assignee").prefetch_related(
         "photos"
-    ) # prefetch so that we do less queries
+    )  # prefetch so that we do less queries
 
     if status:
         issues = issues.filter(status=status)
@@ -128,7 +131,8 @@ def get_issue(request: HttpRequest, issue_id: int):
     issue = get_object_or_404(
         Issue.objects.select_related("room", "assignee").prefetch_related(
             "photos"
-        ), pk=issue_id
+        ),
+        pk=issue_id,
     )
     return issue
 
@@ -163,3 +167,25 @@ def track_issue(request: HttpRequest, token: str):
     return get_object_or_404(
         Issue.objects.select_related("room"), tracking_token=token
     )
+
+
+@router.post("/reports/{token}/photos", response={201: PhotoOut})
+def upload_photo(request: HttpRequest, token: str, file: File[UploadedFile]):
+    issue = get_object_or_404(Issue, tracking_token=token)
+    if IssuePhoto.objects.filter(issue=issue).count() >= MAX_PHOTOS:
+        raise HttpError(400, f"At most {MAX_PHOTOS} photos")
+    data = file.read()
+    if len(data) > MAX_PHOTO_SIZE:
+        raise HttpError(413, "Photo is larger than 10 MB")
+    try:
+        image = clean_photo(data)
+    except ValueError as error:
+        raise HttpError(400, str(error)) from error
+    photo = IssuePhoto.objects.create(issue=issue, image=image)
+    return ResponseStatus(201, photo)
+
+
+@router.get("/issues/{issue_id}/photos/{photo_id}", auth=StaffAuth())
+def get_photo(request: HttpRequest, issue_id: int, photo_id: int):
+    photo = get_object_or_404(IssuePhoto, pk=photo_id, issue_id=issue_id)
+    return FileResponse(photo.image.open("rb"))
