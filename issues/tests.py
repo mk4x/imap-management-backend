@@ -1,14 +1,14 @@
-from django.core.files.uploadedfile import SimpleUploadedFile
 from io import BytesIO
 
 import pytest
 from django.contrib.auth.models import Group, User
+from django.core.files.uploadedfile import SimpleUploadedFile
 from PIL import Image
 
 from accounts.auth import ADMIN_GROUP
 from rooms.models import Room
 
-from .models import Issue, Status, IssuePhoto
+from .models import Issue, IssuePhoto, Status
 
 
 @pytest.fixture
@@ -245,14 +245,14 @@ def make_photo(image_format="JPEG"):
     exif[MAGIC_PHONE_MAKER_LOCATION_EXIF] = "PhoneMaker"
     exif.get_ifd(MAGIC_GPS_INFO_LOCATION_EXIF)[2] = (55.0, 22.0, 1.0)
     buffer = BytesIO()
-    Image.new("RGB", (20,10)).save(buffer, format=image_format, exif=exif)
+    Image.new("RGB", (20, 10)).save(buffer, format=image_format, exif=exif)
     return buffer.getvalue()
 
 
 def upload(client, issue, data, name="photo.jpg"):
     return client.post(
         f"/api/v1/reports/{issue.tracking_token}/photos",
-        {"file": SimpleUploadedFile(name, data)}
+        {"file": SimpleUploadedFile(name, data)},
     )
 
 
@@ -261,6 +261,7 @@ def test_upload_removes_exif(client, issue, media):
     photo = IssuePhoto.objects.get(issue=issue)
     with photo.image.open("rb") as file:
         assert len(Image.open(file).getexif()) == 0
+
 
 def test_upload_png(client, issue, media):
     response = upload(client, issue, make_photo("PNG"), "photo.png")
