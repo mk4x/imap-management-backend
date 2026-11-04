@@ -33,3 +33,37 @@ def users(db):
         )
     }
 
+def login(client, username):
+    response = client.post(
+        f"{API}/auth/login",
+        {"username": username, "password": "secret"},
+        content_type="application/json",
+    )
+    assert response.status_code == 200
+    return {"Authorization": f"Bearer {response.json()['access']}"}
+
+
+def post(client, path, data, headers=None):
+    return client.post(
+        API + path, data, content_type="application/json", headers=headers
+    )
+
+def patch(client, path, data, headers=None):
+    return client.patch(
+        API + path, data, content_type="application/json", headers=headers
+    )
+
+def create_room(client):
+    root = login(client, "root")
+    data = {
+        "code": "U47",
+        "name": "Lecture Room",
+        "building": "Main",
+        "floor": 1
+    }
+    response = post(client, "/staff/rooms", data, root)
+    assert response.status_code == 201
+    return response.json()["id"]
+
+
+
