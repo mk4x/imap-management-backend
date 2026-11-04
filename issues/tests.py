@@ -1,5 +1,9 @@
+from django.core.files.uploadedfile import SimpleUploadedFile
+from io import BytesIO
+
 import pytest
 from django.contrib.auth.models import Group, User
+from PIL import Image
 
 from accounts.auth import ADMIN_GROUP
 from rooms.models import Room
@@ -225,3 +229,30 @@ def test_worker_can_still_change_status(client, staff, issue):
     token = login(client, staff.username, "secret").json()["access"]
     response = patch_issue(client, issue, {"status": "in_progress"}, token)
     assert response.status_code == 200
+
+
+# helpers for photo
+@pytest.fixture
+def media(settings, tmp_path):
+    settings.MEDIA_ROOT = tmp_path
+
+
+def make_photo(image_format="JPEG"):
+    exif = Image.Exif()
+    MAGIC_PHONE_MAKER_LOCATION_EXIF = 0x010F
+    MAGIC_GPS_INFO_LOCATION_EXIF = 0x8825
+    # modify exif directly to simulate photo
+    exif[MAGIC_PHONE_MAKER_LOCATION_EXIF] = "PhoneMaker"
+    exif.get_ifd(MAGIC_GPS_INFO_LOCATION_EXIF)[2] = (55.0, 22.0, 1.0)
+    buffer = BytesIO()
+    Image.new("RGB", (20,10)).save(buffer, format=image_format, exif=exif)
+    return buffer.getvalue()
+
+
+def upload(client, issue, data, name="photo.jpg"):
+    return client.post(
+        f"/api/v1/reports/{issue.tracking_token}/photos",
+        {"file": SimpleUploadedFile(name, data)}
+    )
+
+
