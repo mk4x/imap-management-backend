@@ -14,7 +14,7 @@ from accounts.auth import StaffAuth, get_staff_user, is_admin
 from issues.photos import MAX_PHOTO_SIZE, MAX_PHOTOS, clean_photo
 from rooms.api import RoomOut, StaffRoomOut
 from rooms.models import Room
-
+from django.db import transaction
 from .models import Category, Issue, IssuePhoto, ReporterType, Status
 
 router = Router(tags=["issues"])
@@ -187,3 +187,20 @@ def upload_photo(request: HttpRequest, token: str, file: File[UploadedFile]):
 def get_photo(request: HttpRequest, issue_id: int, photo_id: int):
     photo = get_object_or_404(IssuePhoto, pk=photo_id, issue_id=issue_id)
     return FileResponse(photo.image.open("rb"))
+
+@router.post("/issues/{issue_id}/claim", response="IssueOut", auth=StaffAuth())
+def claim_issue(request: HttpRequest, issue_id: int):
+    user = cast(User, request.user)
+    with transaction.atomic():
+        issue = get_object_or_404(
+            Issue.objects.select_for_update(), pk=issue_id
+        )
+        if issue.status != Status.OPEN:
+            raise HttpError(409, "issue not open")
+        if issue.assignee is not None and issue.assignee != user:
+            raise HttpError(409, "issue already claimed")
+        issue.assignee = user
+        issue.status = Status.IN_PROGRESS
+        issue.save()
+    return issue
+
