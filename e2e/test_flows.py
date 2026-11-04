@@ -54,6 +54,7 @@ def patch(client, path, data, headers=None):
     )
 
 def create_room(client):
+    #  a room where a qr code would reside in
     root = login(client, "root")
     data = {
         "code": "U47",
@@ -66,4 +67,21 @@ def create_room(client):
     return response.json()["id"]
 
 
+def report(client, qr_token):
+    # reports a predefined ticket to a specific qr token
+    data = {
+        "category": "it_av",
+        "description": "outlet doesnt work"
+    }
+    response = post(client, f"/rooms/{qr_token}/issues", data)
+    assert response.status_code == 201
+    return response.json()["tracking_token"]
 
+def track(client, tracking_token):
+    return client.get(f"{API}/reports/{tracking_token}").json()["status"]
+
+def jpeg():
+    # create example image
+    buffer = BytesIO()
+    Image.new("RGB", (20,10)).save(buffer, format="JPEG")
+    return buffer.getvalue()
