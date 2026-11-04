@@ -188,7 +188,7 @@ def get_photo(request: HttpRequest, issue_id: int, photo_id: int):
     photo = get_object_or_404(IssuePhoto, pk=photo_id, issue_id=issue_id)
     return FileResponse(photo.image.open("rb"))
 
-@router.post("/issues/{issue_id}/claim", response="IssueOut", auth=StaffAuth())
+@router.post("/issues/{issue_id}/claim", response=IssueOut, auth=StaffAuth())
 def claim_issue(request: HttpRequest, issue_id: int):
     user = cast(User, request.user)
     with transaction.atomic():
