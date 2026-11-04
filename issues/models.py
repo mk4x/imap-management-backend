@@ -31,6 +31,7 @@ class ReporterType(models.TextChoices):
     OTHER = "other", "Other"
 
 
+
 class Issue(models.Model):
     room = models.ForeignKey(
         Room, on_delete=models.PROTECT, related_name="issues"
@@ -68,3 +69,13 @@ class Issue(models.Model):
 
     def __str__(self) -> str:
         return f"{self.room}: {self.category}"
+
+class IssuePhoto(models.Model):
+    issue = models.ForeignKey(
+        Issue, on_delete=models.CASCADE, related_name="photos"
+    )
+    image = models.ImageField(upload_to="issue_photos/")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at"]
