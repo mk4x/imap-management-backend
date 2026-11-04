@@ -138,3 +138,42 @@ def test_report_until_resolved(client, users):
     assert track(client, tracking) == "resolved"
     issues = client.get(f"{API}/issues?status=open", headers=worker).json()
     assert issues["count"] == 0
+
+
+
+"""
+e2e test #2
+NOTE: assigning means letting another person grab the case while claiming it is
+a self done thing done by the worker
+
+plan:
+create a room, put a report for that room
+let the worker try to self assign the issue
+let the boss try to assign the issue to the worker
+search up all the issues that are "mine" from the worker perspective
+let another worker try to claim it now that
+"""
+
+def test_admin_assigns_issue(client, users):
+    create_room(client)
+    rooms = client.get(f"{API}/rooms?search=U47").json()["items"]
+    report(client, rooms[0]["qr_token"])
+
+    boss = login(client, "boss")
+    worker = login(client, "worker")
+    other = login(client, "other")
+    issues = client.get(f"{API}/issues", headers=boss).json()["items"]
+    issue_id = issues[0]["id"]
+    path = f"/issues/{issue_id}"
+    data = {"assignee_id": users["worker"].pk}
+
+    # only admins can assign
+    assert patch(client, path, data, worker).status_code == 403
+    assert patch(client, path, data, boss).status_code == 200
+
+    mine = client.get(f"{API}/issues?mine=true", headers=worker).json()
+    assert [i["id"] for i in mine["items"]] == [issue_id]
+
+    # the issue is taken, so only the assignee can claim it
+    assert client.post(f"{API}{path}/claim", headers=other).status_code == 409
+    assert client.post(f"{API}{path}/claim", headers=worker).status_code == 200
