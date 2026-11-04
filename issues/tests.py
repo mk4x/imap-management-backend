@@ -298,3 +298,42 @@ def test_photo_only_for_staff(client, staff, issue, media):
 
     response = client.get(f"/api/v1/issues/{issue.pk}", headers=headers(token))
     assert response.json()["photos"][0]["id"] == photo.pk
+
+
+# claim issue tests
+def claim(client, issue, token):
+    return client.post(
+        f"/api/v1/issues/{issue.pk}/claim", headers=headers(token)
+    )
+
+
+def test_claim_issue(client, staff, issue):
+    token = login(client, staff.username, "secret").json()["access"]
+    response = claim(client, issue, token)
+    assert response.status_code == 200
+    assert response.json()["status"] == "in_progress"
+    assert response.json()["assignee"]["id"] == staff.pk
+
+
+def test_claim_already_claimed(client, staff, admin, issue):
+    issue.assignee = admin
+    issue.status = Status.IN_PROGRESS
+    issue.save()
+    token = login(client, staff.username, "secret").json()["access"]
+    assert claim(client, issue, token).status_code == 409
+    issue.refresh_from_db()
+    assert issue.assignee == admin
+
+
+def test_claim_issue_assigned_to_me(client, staff, issue):
+    issue.assignee = staff
+    issue.save()
+    token = login(client, staff.username, "secret").json()["access"]
+    assert claim(client, issue, token).status_code == 200
+
+
+def test_claim_resolved_issue(client, staff, issue):
+    issue.status = Status.RESOLVED
+    issue.save()
+    token = login(client, staff.username, "secret").json()["access"]
+    assert claim(client, issue, token).status_code == 409

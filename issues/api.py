@@ -2,6 +2,7 @@ from datetime import datetime
 from typing import cast
 
 from django.contrib.auth.models import User
+from django.db import transaction
 from django.http import FileResponse, HttpRequest
 from django.shortcuts import get_object_or_404
 from ninja import Field, File, Router, Schema, UploadedFile
@@ -187,3 +188,20 @@ def upload_photo(request: HttpRequest, token: str, file: File[UploadedFile]):
 def get_photo(request: HttpRequest, issue_id: int, photo_id: int):
     photo = get_object_or_404(IssuePhoto, pk=photo_id, issue_id=issue_id)
     return FileResponse(photo.image.open("rb"))
+
+
+@router.post("/issues/{issue_id}/claim", response=IssueOut, auth=StaffAuth())
+def claim_issue(request: HttpRequest, issue_id: int):
+    user = cast(User, request.user)
+    with transaction.atomic():
+        issue = get_object_or_404(
+            Issue.objects.select_for_update(), pk=issue_id
+        )
+        if issue.status != Status.OPEN:
+            raise HttpError(409, "issue not open")
+        if issue.assignee is not None and issue.assignee != user:
+            raise HttpError(409, "issue already claimed")
+        issue.assignee = user
+        issue.status = Status.IN_PROGRESS
+        issue.save()
+    return issue
