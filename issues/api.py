@@ -131,11 +131,13 @@ def log_changes(
 
 
 @router.post("/rooms/{token}/issues", response={201: IssueCreated})
+@transaction.atomic
 def report_issue(request: HttpRequest, token: str, payload: IssueIn):
     room = get_object_or_404(Room, qr_token=token)
     issue = Issue.objects.create(
         room=room, **payload.model_dump(exclude_none=True)
     )
+    IssueEvent.objects.create(issue=issue, kind=EventKind.REPORTED)
     return ResponseStatus(201, issue)
 
 
