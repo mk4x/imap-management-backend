@@ -175,6 +175,20 @@ def update_issue(request: HttpRequest, issue_id: int, payload: IssueUpdate):
     return issue
 
 
+@router.post(
+    "/issues/{issue_id}/notes", response={201: EventOut}, auth=StaffAuth()
+)
+def add_note(request: HttpRequest, issue_id: int, payload: NoteIn):
+    issue = get_object_or_404(Issue, pk=issue_id)
+    event = IssueEvent.objects.create(
+        issue=issue,
+        actor=cast(User, request.user),
+        kind=EventKind.NOTE,
+        note=payload.note,
+    )
+    return ResponseStatus(201, event)
+
+
 @router.get("/reports/{token}", response=IssueStatusOut)
 def track_issue(request: HttpRequest, token: str):
     return get_object_or_404(
