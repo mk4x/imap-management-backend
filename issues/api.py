@@ -59,6 +59,20 @@ class IssueOut(Schema):
     updated_at: datetime
 
 
+class EventOut(Schema):
+    id: int
+    kind: EventKind
+    actor: StaffOut | None
+    old_value: str
+    new_value: str
+    note: str
+    created_at: datetime
+
+
+class IssueDetailOut(IssueOut):
+    events: list[EventOut]
+
+
 class IssueStatusOut(Schema):
     id: int
     category: Category
