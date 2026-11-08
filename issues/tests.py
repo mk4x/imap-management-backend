@@ -337,3 +337,88 @@ def test_claim_resolved_issue(client, staff, issue):
     issue.save()
     token = login(client, staff.username, "secret").json()["access"]
     assert claim(client, issue, token).status_code == 409
+
+
+# issue event tests
+def reported_issue(client, room):
+    data = {"category": "it_av", "description": "Projector is not working"}
+    response = report(client, room.qr_token, data)
+    return Issue.objects.get(pk=response.json()["id"])
+
+
+def staff_token(client, staff):
+    return login(client, staff.username, "secret").json()["access"]
+
+
+def events(client, issue, token):
+    response = client.get(f"/api/v1/issues/{issue.pk}", headers=headers(token))
+    assert response.status_code == 200
+    return response.json()["events"]
+
+
+def test_detail_shows_whole_history_in_order(client, staff, room):
+    issue = reported_issue(client, room)
+    token = staff_token(client, staff)
+    claim(client, issue, token)
+    client.post(
+        f"/api/v1/issues/{issue.pk}/notes",
+        {"note": "Need a ladder"},
+        content_type="application/json",
+        headers=headers(token),
+    )
+    patch_issue(client, issue, {"status": "resolved"}, token)
+
+    history = events(client, issue, token)
+    kinds = [event["kind"] for event in history]
+    assert kinds == ["reported", "status", "assignee", "note", "status"]
+    assert history[0]["actor"] is None
+    assert history[3]["note"] == "Need a ladder"
+
+
+def test_reporter_sees_status_change_but_not_history(client, staff, room):
+    issue = reported_issue(client, room)
+    token = staff_token(client, staff)
+    tracking_url = f"/api/v1/reports/{issue.tracking_token}"
+    assert client.get(tracking_url).json()["status"] == "open"
+
+    data = {"status": "resolved", "note": "Replaced the bulb"}
+    assert patch_issue(client, issue, data, token).status_code == 200
+
+    tracked = client.get(tracking_url).json()
+    assert tracked["status"] == "resolved"
+    assert "events" not in tracked
+    change = events(client, issue, token)[-1]
+    assert change["kind"] == "status"
+    assert change["actor"]["username"] == staff.username
+    assert (change["old_value"], change["new_value"]) == ("open", "resolved")
+    assert change["note"] == "Replaced the bulb"
+
+
+def test_claim_moves_status_and_assignee(client, staff, room):
+    issue = reported_issue(client, room)
+    token = staff_token(client, staff)
+    claim(client, issue, token)
+
+    _, status, assignee = events(client, issue, token)
+    assert status["kind"] == "status"
+    assert (status["old_value"], status["new_value"]) == ("open", "in_progress")
+    assert assignee["kind"] == "assignee"
+    assert (assignee["old_value"], assignee["new_value"]) == (
+        "",
+        staff.username,
+    )
+
+
+def test_reject_without_note_changes_nothing(client, staff, room):
+    issue = reported_issue(client, room)
+    token = staff_token(client, staff)
+
+    response = patch_issue(client, issue, {"status": "rejected"}, token)
+    assert response.status_code == 400
+    assert len(events(client, issue, token)) == 1
+
+    data = {"status": "rejected", "note": "Spam"}
+    assert patch_issue(client, issue, data, token).status_code == 200
+    rejection = events(client, issue, token)[-1]
+    assert rejection["new_value"] == "rejected"
+    assert rejection["note"] == "Spam"
