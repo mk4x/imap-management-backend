@@ -139,11 +139,11 @@ def list_issues(
     return issues
 
 
-@router.get("/issues/{issue_id}", response=IssueOut, auth=StaffAuth())
+@router.get("/issues/{issue_id}", response=IssueDetailOut, auth=StaffAuth())
 def get_issue(request: HttpRequest, issue_id: int):
     issue = get_object_or_404(
         Issue.objects.select_related("room", "assignee").prefetch_related(
-            "photos"
+            "photos", "events__actor"
         ),
         pk=issue_id,
     )
