@@ -89,6 +89,45 @@ class IssueUpdate(Schema):
     assignee_id: int | None = None
     reporter_type: ReporterType | None = None
     reporter_email: EmailStr | None = None
+    note: NoteText | None = None
+
+
+class NoteIn(Schema):
+    note: NoteText
+
+
+def username(user: User | None) -> str:
+    return user.username if user else ""
+
+
+def log_changes(
+    issue: Issue,
+    user: User,
+    old_status: str,
+    old_assignee: User | None,
+    note: str = "",
+) -> None:
+    if issue.status != old_status:
+        IssueEvent.objects.create(
+            issue=issue,
+            actor=user,
+            kind=EventKind.STATUS,
+            old_value=old_status,
+            new_value=issue.status,
+            note=note,
+        )
+    elif note:
+        IssueEvent.objects.create(
+            issue=issue, actor=user, kind=EventKind.NOTE, note=note
+        )
+    if issue.assignee != old_assignee:
+        IssueEvent.objects.create(
+            issue=issue,
+            actor=user,
+            kind=EventKind.ASSIGNEE,
+            old_value=username(old_assignee),
+            new_value=username(issue.assignee),
+        )
 
 
 @router.post("/rooms/{token}/issues", response={201: IssueCreated})
