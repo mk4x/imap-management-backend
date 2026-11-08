@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import cast
+from typing import Annotated, cast
 
 from django.contrib.auth.models import User
 from django.db import transaction
@@ -9,16 +9,29 @@ from ninja import Field, File, Router, Schema, UploadedFile
 from ninja import Status as ResponseStatus
 from ninja.errors import HttpError
 from ninja.pagination import paginate
-from pydantic import EmailStr
+from pydantic import EmailStr, StringConstraints
 
 from accounts.auth import StaffAuth, get_staff_user, is_admin
 from issues.photos import MAX_PHOTO_SIZE, MAX_PHOTOS, clean_photo
 from rooms.api import RoomOut, StaffRoomOut
 from rooms.models import Room
 
-from .models import Category, Issue, IssuePhoto, ReporterType, Status
+from .models import (
+    Category,
+    EventKind,
+    Issue,
+    IssueEvent,
+    IssuePhoto,
+    ReporterType,
+    Status,
+)
 
 router = Router(tags=["issues"])
+
+NoteText = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=2000),
+]
 
 
 class IssueIn(Schema):
@@ -192,14 +205,15 @@ def get_issue(request: HttpRequest, issue_id: int):
 
 
 @router.patch("/issues/{issue_id}", response=IssueOut, auth=StaffAuth())
+@transaction.atomic
 def update_issue(request: HttpRequest, issue_id: int, payload: IssueUpdate):
-    issue = get_object_or_404(
-        Issue.objects.select_related("room", "assignee"), pk=issue_id
-    )
+    # locked so two updates at once can't log the wrong old values
+    issue = get_object_or_404(Issue.objects.select_for_update(), pk=issue_id)
     data = payload.model_dump(exclude_unset=True)
     for field, value in data.items():
         if value is None and field != "assignee_id":
             raise HttpError(400, f"{field} cannot be null")
+    note = data.pop("note", "")
 
     user = cast(User, request.user)
     if "assignee_id" in data and not is_admin(user):
@@ -209,10 +223,15 @@ def update_issue(request: HttpRequest, issue_id: int, payload: IssueUpdate):
     if assignee_id is not None and get_staff_user(assignee_id) is None:
         raise HttpError(400, "Assignee must be a staff user")
 
+    if data.get("status") == Status.REJECTED and not note:
+        raise HttpError(400, "A note is required to reject an issue")
+
+    old_status, old_assignee = issue.status, issue.assignee
     for field, value in data.items():
         setattr(issue, field, value)
     issue.save()
     issue.refresh_from_db()
+    log_changes(issue, user, old_status, old_assignee, note)
     return issue
 
 
@@ -270,7 +289,9 @@ def claim_issue(request: HttpRequest, issue_id: int):
             raise HttpError(409, "issue not open")
         if issue.assignee is not None and issue.assignee != user:
             raise HttpError(409, "issue already claimed")
+        old_status, old_assignee = issue.status, issue.assignee
         issue.assignee = user
         issue.status = Status.IN_PROGRESS
         issue.save()
+        log_changes(issue, user, old_status, old_assignee)
     return issue
