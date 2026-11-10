@@ -25,6 +25,13 @@ class Status(models.TextChoices):
     REJECTED = "rejected", "Rejected"
 
 
+class EventKind(models.TextChoices):
+    REPORTED = "reported", "Reported"
+    STATUS = "status", "Status changed"
+    ASSIGNEE = "assignee", "Assignee changed"
+    NOTE = "note", "Note"
+
+
 class ReporterType(models.TextChoices):
     STUDENT = "student", "Student"
     TEACHER = "teacher", "Teacher"
@@ -82,3 +89,28 @@ class IssuePhoto(models.Model):
 
     def __str__(self) -> str:
         return "photo"
+
+
+class IssueEvent(models.Model):
+    issue = models.ForeignKey(
+        Issue, on_delete=models.CASCADE, related_name="events"
+    )
+    # empty for the anonymous reporter
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="issue_events",
+    )
+    kind = models.CharField(max_length=20, choices=EventKind.choices)
+    old_value = models.CharField(max_length=150, blank=True)
+    new_value = models.CharField(max_length=150, blank=True)
+    note = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+
+    def __str__(self) -> str:
+        return f"{self.kind}"
