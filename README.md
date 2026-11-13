@@ -56,7 +56,7 @@ uv run pytest
 
 Base URL: `/api/v1`
 
-Interactive docs (Swagger) are at `/api/v1/docs` and the OpenAPI schema
+Interactive docs are at `/api/v1/docs` and the OpenAPI schema
 is at `/api/v1/openapi.json`. Use the Authorize button in Swagger to test
 staff endpoints.
 
@@ -66,10 +66,12 @@ staff endpoints.
 |---|---|---|
 | Public | Anyone who scans a QR code | No token |
 | Staff | Maintenance workers (`is_staff`) | `Authorization: Bearer <access>` |
-| Superuser | Admins (`is_superuser`) | `Authorization: Bearer <access>` |
+| Admin | Staff in the `admin` group | `Authorization: Bearer <access>` |
+| Superuser | Superadmins (`is_superuser`) | `Authorization: Bearer <access>` |
 
-Superusers are also staff. Users are created in the Django admin at
-`/admin/`.
+Superusers are also admins, and admins are also staff. Users and the
+`admin` group are made in the Django admin at `/admin/`. The role is shown
+as `worker`, `admin` or `superadmin` in `/auth/me` and `/staff/users`.
 
 ### How the QR flow works
 
@@ -87,8 +89,8 @@ public.
 
 ### Pagination
 
-`GET /issues` and `GET /staff/rooms` take `?limit=&offset=` (default limit
-100) and return:
+`GET /issues`, `GET /rooms` and `GET /staff/rooms` take `?limit=&offset=`
+(default limit 100) and return:
 
 ```
 {"items": [...], "count": 42}
@@ -125,10 +127,17 @@ POST /api/v1/auth/refresh
 200 {"access": "eyJ..."}
 ```
 
+`GET /auth/me` returns one user, `GET /staff/users` a list of them:
+
+```
+200 {"id": 3, "username": "worker", "role": "worker"}
+```
+
 #### Rooms
 
 | Method | Path | Access | Description |
 |---|---|---|---|
+| GET | `/rooms` | Public | Search rooms, paginated |
 | GET | `/rooms/{token}` | Public | Room for a QR token |
 | GET | `/staff/rooms` | Staff | Rooms, paginated |
 | GET | `/staff/buildings` | Staff | Buildings and their floors |
@@ -137,13 +146,25 @@ POST /api/v1/auth/refresh
 | PATCH | `/staff/rooms/{room_id}` | Superuser | Change a room |
 | DELETE | `/staff/rooms/{room_id}` | Superuser | Delete a room |
 
-Filters on `GET /staff/rooms` (all optional):
+Filters on `GET /rooms` and `GET /staff/rooms`:
 
 | Param | Example | Description |
 |---|---|---|
 | `search` | `u2` | Part of the room code or name |
 | `building` | `Odense` | Not case sensitive |
 | `limit`, `offset` | `20`, `0` | Pagination |
+
+`search` is required on `GET /rooms` and optional on `GET /staff/rooms`.
+The public search also returns the `qr_token`, so a reporter can find a
+room without scanning:
+
+```
+GET /api/v1/rooms?search=u20
+
+200 {"items": [{"code": "U20", "name": "Lecture room",
+                "building": "Odense", "floor": 1,
+                "qr_token": "Ab1..."}], "count": 1}
+```
 
 `GET /staff/buildings` is meant for filter dropdowns:
 
@@ -175,9 +196,13 @@ directly. Fetch it with the header and show it with an object URL
 |---|---|---|---|
 | POST | `/rooms/{token}/issues` | Public | Report an issue |
 | GET | `/reports/{tracking_token}` | Public | Status of a reported issue |
+| POST | `/reports/{tracking_token}/photos` | Public | Add a photo |
 | GET | `/issues` | Staff | List issues, paginated |
-| GET | `/issues/{issue_id}` | Staff | One issue |
+| GET | `/issues/{issue_id}` | Staff | One issue with its history |
 | PATCH | `/issues/{issue_id}` | Staff | Change status, assignee etc. |
+| POST | `/issues/{issue_id}/claim` | Staff | Take an open issue |
+| POST | `/issues/{issue_id}/notes` | Staff | Add an internal note |
+| GET | `/issues/{issue_id}/photos/{photo_id}` | Staff | The photo file |
 
 Report an issue:
 
@@ -214,6 +239,19 @@ GET /api/v1/reports/{tracking_token}
 }
 ```
 
+Add a photo to a reported issue. Send it as `multipart/form-data` with the
+field `file`:
+
+```
+POST /api/v1/reports/{tracking_token}/photos
+file=<jpg or png>
+
+201 {"id": 5, "created_at": "2026-10-20T10:01:00Z"}
+```
+
+At most 3 photos per issue and 10 MB per photo. Only jpg and png are
+allowed. The EXIF data (GPS, camera etc.) is removed before saving.
+
 Filters on `GET /issues` (all optional):
 
 | Param | Example | Description |
@@ -229,8 +267,7 @@ Filters on `GET /issues` (all optional):
 | `created_after` | `2026-10-01T00:00:00Z` | |
 | `limit`, `offset` | `20`, `0` | Pagination |
 
-Newest issues come first. Each issue in the list, and from
-`GET /issues/{issue_id}`, looks like this:
+Newest issues come first. Each issue in the list looks like this:
 
 ```
 {
@@ -243,20 +280,68 @@ Newest issues come first. Each issue in the list, and from
   "assignee": null,
   "reporter_type": "student",
   "reporter_email": "abc@student.sdu.dk",
+  "photos": [{"id": 5, "created_at": "2026-10-20T10:01:00Z"}],
   "created_at": "2026-10-20T10:00:00Z",
   "updated_at": "2026-10-20T10:00:00Z"
 }
 ```
 
+`GET /issues/{issue_id}` returns the same, plus `events`, the history of
+the issue, oldest first:
+
+```
+"events": [
+  {"id": 1, "kind": "reported", "actor": null, "old_value": "",
+   "new_value": "", "note": "", "created_at": "2026-10-20T10:00:00Z"},
+  {"id": 2, "kind": "status", "actor": {"id": 3, "username": "worker"},
+   "old_value": "open", "new_value": "in_progress", "note": "",
+   "created_at": "2026-10-20T11:30:00Z"}
+]
+```
+
+`assignee` events have the old and new username in `old_value` and
+`new_value`. `note` events only have `note`.
+
 Update an issue. Only the fields you send are changed:
 
 ```
 PATCH /api/v1/issues/12
-{"status": "in_progress", "assignee_id": 3}
+{"status": "rejected", "note": "Spam"}
 ```
 
-Set `assignee_id` to `null` to unassign. The assignee must be an active
-staff user.
+- Set `assignee_id` to `null` to unassign. The assignee must be an active
+  staff user.
+- Only admins can change `assignee_id`, others get 403.
+- `note` is saved in the history. It is required when the status is set to
+  `rejected`.
+
+Every change of status or assignee is saved in the history.
+
+Claim an issue. It is assigned to you and set to `in_progress`:
+
+```
+POST /api/v1/issues/12/claim
+
+200 <the issue>
+```
+
+Gives 409 if the issue is not `open`, or already claimed by someone else.
+
+Add a note that only staff can see:
+
+```
+POST /api/v1/issues/12/notes
+{"note": "Need a new cable"}
+
+201 {"id": 3, "kind": "note", "actor": {"id": 3, "username": "worker"},
+     "old_value": "", "new_value": "", "note": "Need a new cable",
+     "created_at": "2026-10-20T12:00:00Z"}
+```
+
+Notes are max 2000 characters and cannot be empty.
+
+`GET /issues/{issue_id}/photos/{photo_id}` returns the image file. Like
+the QR code it needs the Bearer token, so load it with an object URL.
 
 ### Values
 
@@ -265,6 +350,7 @@ staff user.
 | `category` | `missing_equipment`, `broken_equipment`, `it_av`, `cleaning`, `other` |
 | `status` | `open`, `in_progress`, `resolved`, `rejected` |
 | `reporter_type` | `student`, `teacher`, `other` |
+| `kind` (events) | `reported`, `status`, `assignee`, `note` |
 
 ### Errors
 
@@ -276,9 +362,10 @@ Errors return JSON with a `detail` field:
 
 | Code | When |
 |---|---|
-| 400 | Invalid value, e.g. a field set to `null` |
+| 400 | Invalid value, e.g. a field set to `null`, a bad photo, too many photos or rejecting without a note |
 | 401 | Missing, invalid or expired token |
-| 403 | Logged in but not allowed (superuser endpoints) |
-| 404 | Unknown token, room or issue |
-| 409 | Duplicate room code, or deleting a room with issues |
+| 403 | Logged in but not allowed (superuser endpoints, assigning as non-admin) |
+| 404 | Unknown token, room, issue or photo |
+| 409 | Duplicate room code, deleting a room with issues, or claiming an issue that is not open or already claimed |
+| 413 | Photo larger than 10 MB |
 | 422 | Request body does not match the schema |
