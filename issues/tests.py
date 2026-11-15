@@ -68,6 +68,13 @@ def test_report_issue_invalid_category(client, room):
     assert not Issue.objects.exists()
 
 
+def test_report_description_max_2000(client, room):
+    data = {"category": "it_av", "description": "a" * 2000}
+    assert report(client, room.qr_token, data).status_code == 201
+    data["description"] = "a" * 2001
+    assert report(client, room.qr_token, data).status_code == 422
+
+
 def test_list_issues_requires_login(client):
     response = client.get("/api/v1/issues")
     assert response.status_code == 401
