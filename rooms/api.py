@@ -76,7 +76,7 @@ def search_rooms(search: str | None, building: str | None):
 @paginate
 def search_public_rooms(
     request: HttpRequest,
-    search: str,
+    search: str | None = None,
     building: str | None = None,
 ):
     return search_rooms(search, building)
