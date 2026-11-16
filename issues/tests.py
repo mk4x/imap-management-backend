@@ -152,6 +152,7 @@ def issue(room):
     return Issue.objects.create(
         room=room,
         category="it_av",
+        subject="Projector",
         description="Projector",
         reporter_type="teacher",
     )
@@ -220,7 +221,11 @@ def test_issue_includes_room_id_and_reporter(client, staff, issue):
 
 
 def test_track_reported_issue(client, room):
-    data = {"category": "it_av", "description": "Projector is not working"}
+    data = {
+        "category": "it_av",
+        "subject": "Projector",
+        "description": "Projector is not working",
+    }
     token = report(client, room.qr_token, data).json()["tracking_token"]
     response = client.get(f"/api/v1/reports/{token}")
     assert response.status_code == 200
@@ -366,7 +371,11 @@ def test_claim_resolved_issue(client, staff, issue):
 
 # issue event tests
 def reported_issue(client, room):
-    data = {"category": "it_av", "description": "Projector is not working"}
+    data = {
+        "category": "it_av",
+        "subject": "Projector",
+        "description": "Projector is not working",
+    }
     response = report(client, room.qr_token, data)
     return Issue.objects.get(pk=response.json()["id"])
 
