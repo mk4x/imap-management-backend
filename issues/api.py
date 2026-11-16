@@ -36,6 +36,7 @@ NoteText = Annotated[
 
 class IssueIn(Schema):
     category: Category
+    subject: str = Field(min_length=1, max_length=100)
     description: str = Field(min_length=1, max_length=2000)
     reporter_type: ReporterType = ReporterType.OTHER
     reporter_email: EmailStr | None = None
@@ -61,6 +62,7 @@ class PhotoOut(Schema):
 class IssueOut(Schema):
     id: int
     category: Category
+    subject: str
     description: str
     status: Status
     room: StaffRoomOut
@@ -97,6 +99,7 @@ class IssueStatusOut(Schema):
 
 class IssueUpdate(Schema):
     category: Category | None = None
+    subject: str | None = Field(None, min_length=1, max_length=100)
     description: str | None = Field(None, min_length=1, max_length=2000)
     status: Status | None = None
     assignee_id: int | None = None
