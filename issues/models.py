@@ -43,6 +43,7 @@ class Issue(models.Model):
         Room, on_delete=models.PROTECT, related_name="issues"
     )
     category = models.CharField(max_length=20, choices=Category.choices)
+    subject = models.CharField(max_length=100)
     description = models.TextField()
     status = models.CharField(
         max_length=20, choices=Status.choices, default=Status.OPEN
