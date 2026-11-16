@@ -141,7 +141,7 @@ def room_qr(request: HttpRequest, room_id: int):
     return response
 
 
-@router.get("/staff/buildings", response=list[BuildingOut], auth=StaffAuth())
+@router.get("/buildings", response=list[BuildingOut])
 def list_buildings(request: HttpRequest):
     floors: dict[str, list[int]] = {}
     pairs = (
