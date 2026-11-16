@@ -75,8 +75,8 @@ def report(client, qr_token):
     data = {
         "category": "it_av",
         "subject": "outlet not working",
-        "description": "hi, the outlet in this roomm does not work and my pc" +
-        "couldnt charge during the lecture",
+        "description": "hi, the outlet in this roomm does not work and my pc"
+        + "couldnt charge during the lecture",
     }
     response = post(client, f"/rooms/{qr_token}/issues", data)
     assert response.status_code == 201
