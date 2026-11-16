@@ -72,7 +72,12 @@ def create_room(client):
 
 def report(client, qr_token):
     # reports a predefined ticket to a specific qr token
-    data = {"category": "it_av", "description": "outlet doesnt work"}
+    data = {
+        "category": "it_av",
+        "subject": "outlet not working",
+        "description": "hi, the outlet in this roomm does not work and my pc" +
+        "couldnt charge during the lecture",
+    }
     response = post(client, f"/rooms/{qr_token}/issues", data)
     assert response.status_code == 201
     return response.json()["tracking_token"]
