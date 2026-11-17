@@ -49,30 +49,48 @@ def headers(token):
 
 
 def test_report_issue(client, room):
-    data = {"category": "it_av", "description": "Projector is not working"}
+    data = {
+        "category": "it_av",
+        "subject": "Projector",
+        "description": "Projector is not working",
+    }
     response = report(client, room.qr_token, data)
     assert response.status_code == 201
     assert Issue.objects.get().room == room
 
 
 def test_report_issue_unknown_room(client, db):
-    data = {"category": "it_av", "description": "Projector is not working"}
+    data = {
+        "category": "it_av",
+        "subject": "Projector",
+        "description": "Projector is not working",
+    }
     response = report(client, "unknown", data)
     assert response.status_code == 404
 
 
 def test_report_issue_invalid_category(client, room):
-    data = {"category": "aliens", "description": "Projector is not working"}
+    data = {
+        "category": "aliens",
+        "subject": "Projector",
+        "description": "Projector is not working",
+    }
     response = report(client, room.qr_token, data)
     assert response.status_code == 422
     assert not Issue.objects.exists()
 
 
 def test_report_description_max_2000(client, room):
-    data = {"category": "it_av", "description": "a" * 2000}
+    data = {"category": "it_av", "subject": "a", "description": "a" * 2000}
     assert report(client, room.qr_token, data).status_code == 201
     data["description"] = "a" * 2001
     assert report(client, room.qr_token, data).status_code == 422
+
+
+def test_report_requires_subject(client, room):
+    data = {"category": "it_av", "description": "Projector is not working"}
+    assert report(client, room.qr_token, data).status_code == 422
+    assert not Issue.objects.exists()
 
 
 def test_list_issues_requires_login(client):
@@ -134,6 +152,7 @@ def issue(room):
     return Issue.objects.create(
         room=room,
         category="it_av",
+        subject="Projector",
         description="Projector",
         reporter_type="teacher",
     )
@@ -202,7 +221,11 @@ def test_issue_includes_room_id_and_reporter(client, staff, issue):
 
 
 def test_track_reported_issue(client, room):
-    data = {"category": "it_av", "description": "Projector is not working"}
+    data = {
+        "category": "it_av",
+        "subject": "Projector",
+        "description": "Projector is not working",
+    }
     token = report(client, room.qr_token, data).json()["tracking_token"]
     response = client.get(f"/api/v1/reports/{token}")
     assert response.status_code == 200
@@ -348,7 +371,11 @@ def test_claim_resolved_issue(client, staff, issue):
 
 # issue event tests
 def reported_issue(client, room):
-    data = {"category": "it_av", "description": "Projector is not working"}
+    data = {
+        "category": "it_av",
+        "subject": "Projector",
+        "description": "Projector is not working",
+    }
     response = report(client, room.qr_token, data)
     return Issue.objects.get(pk=response.json()["id"])
 

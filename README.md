@@ -210,6 +210,7 @@ Report an issue:
 POST /api/v1/rooms/{token}/issues
 {
   "category": "it_av",
+  "subject": "Projector",
   "description": "Projector is not working",
   "reporter_type": "student",
   "reporter_email": "abc@student.sdu.dk"
@@ -219,8 +220,8 @@ POST /api/v1/rooms/{token}/issues
      "tracking_token": "Xb3..."}
 ```
 
-Only `category` and `description` are required. `description` is max
-2000 characters.
+Only `category`, `subject` and `description` are required. `subject` is
+max 100 characters and `description` is max 2000 characters.
 
 Track a reported issue. The description and reporter are left out, so
 the token only shows what the reporter needs:
@@ -273,6 +274,7 @@ Newest issues come first. Each issue in the list looks like this:
 {
   "id": 12,
   "category": "it_av",
+  "subject": "Projector",
   "description": "Projector is not working",
   "status": "open",
   "room": {"id": 1, "code": "U20", "name": "Lecture room",
