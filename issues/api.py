@@ -84,6 +84,16 @@ class EventOut(Schema):
     created_at: datetime
 
 
+class LogEventOut(EventOut):
+    # add these so in a list of many issues, can identify them
+    issue_id: int
+    room: str
+
+    @staticmethod
+    def resolve_room(event: IssueEvent) -> str:
+        return event.issue.room.code
+
+
 class IssueDetailOut(IssueOut):
     events: list[EventOut]
 
@@ -200,6 +210,15 @@ def list_issues(
     if reporter_email:
         issues = issues.filter(reporter_email=reporter_email)
     return issues
+
+
+@router.get("/events", response=list[LogEventOut], auth=StaffAuth())
+@paginate
+def list_events(request: HttpRequest):
+    # newest first for the log on the admin page
+    return IssueEvent.objects.select_related("actor", "issue__room").order_by(
+        "-created_at", "-id"
+    )
 
 
 @router.get("/issues/{issue_id}", response=IssueDetailOut, auth=StaffAuth())

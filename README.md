@@ -89,8 +89,8 @@ public.
 
 ### Pagination
 
-`GET /issues`, `GET /rooms` and `GET /staff/rooms` take `?limit=&offset=`
-(default limit 100) and return:
+`GET /issues`, `GET /events`, `GET /rooms` and `GET /staff/rooms` take
+`?limit=&offset=` (default limit 100) and return:
 
 ```
 {"items": [...], "count": 42}
@@ -202,6 +202,7 @@ directly. Fetch it with the header and show it with an object URL
 | PATCH | `/issues/{issue_id}` | Staff | Change status, assignee etc. |
 | POST | `/issues/{issue_id}/claim` | Staff | Take an open issue |
 | POST | `/issues/{issue_id}/notes` | Staff | Add an internal note |
+| GET | `/events` | Staff | Latest events from all issues, paginated |
 | GET | `/issues/{issue_id}/photos/{photo_id}` | Staff | The photo file |
 
 Report an issue:
@@ -355,6 +356,21 @@ Notes are max 2000 characters and cannot be empty.
 
 `GET /issues/{issue_id}/photos/{photo_id}` returns the image file. Like
 the QR code it needs the Bearer token, so load it with an object URL.
+
+`GET /events` is the log of the latest actions on all issues, newest
+first. Each event looks like the ones in `GET /issues/{issue_id}`, plus
+the issue id and the room code:
+
+```
+GET /api/v1/events?limit=20
+
+200 {"items": [{"id": 6, "kind": "note",
+                "actor": {"id": 3, "username": "worker"},
+                "old_value": "", "new_value": "",
+                "note": "Need a new cable",
+                "created_at": "2026-10-20T12:00:00Z",
+                "issue_id": 12, "room": "U20"}], "count": 1}
+```
 
 ### Values
 
