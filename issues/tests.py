@@ -472,6 +472,20 @@ def test_claim_moves_status_and_assignee(client, staff, room):
     )
 
 
+def test_events_log_newest_first(client, staff, room):
+    issue = reported_issue(client, room)
+    token = staff_token(client, staff)
+    claim(client, issue, token)
+
+    response = client.get("/api/v1/events?limit=1", headers=headers(token))
+    assert response.status_code == 200
+    data = response.json()
+    assert data["count"] == 3
+    newest = data["items"][0]
+    assert newest["kind"] == "assignee"
+    assert (newest["issue_id"], newest["room"]) == (issue.pk, "U20")
+
+
 def test_reject_without_note_changes_nothing(client, staff, room):
     issue = reported_issue(client, room)
     token = staff_token(client, staff)
