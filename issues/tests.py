@@ -237,6 +237,35 @@ def test_track_unknown_token(client, db):
     assert client.get("/api/v1/reports/unknown").status_code == 404
 
 
+def test_map_shows_only_active_issues_without_details(client, room):
+    # one issue per status, only open and in_progress should be on the map
+    # filtered by the get /api/v1/map/issues
+    for status in Status:
+        Issue.objects.create(
+            room=room,
+            category="it_av",
+            description="Projector",
+            status=status,
+            reporter_email="imverysensitive@student.sdu.dk",
+        )
+    response = client.get("/api/v1/map/issues")
+    assert response.status_code == 200
+    room_test = {"code": "U20", "name": "", "building": "Odense", "floor": 1}
+    # assure the sensitive email is not in here
+    assert sorted(response.json(), key=lambda i: i["status"]) == [
+        {"category": "it_av", "status": "in_progress", "room": room_test},
+        {"category": "it_av", "status": "open", "room": room_test},
+    ]
+
+
+def test_map_filters_on_building(client, room):
+    other = Room.objects.create(code="SEMINAR ROOM", building="Imada", floor=0)
+    Issue.objects.create(room=room, category="it_av", description="A")
+    Issue.objects.create(room=other, category="cleaning", description="B")
+    response = client.get("/api/v1/map/issues", {"building": "imada"})
+    assert [i["room"]["code"] for i in response.json()] == ["SEMINAR ROOM"]
+
+
 def test_list_issues_mine(client, staff, room):
     mine = Issue.objects.create(
         room=room, category="it_av", description="Mine", assignee=staff

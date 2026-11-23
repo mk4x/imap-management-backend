@@ -97,6 +97,12 @@ class IssueStatusOut(Schema):
     updated_at: datetime
 
 
+class MapIssueOut(Schema):
+    category: Category
+    status: Status
+    room: RoomOut
+
+
 class IssueUpdate(Schema):
     category: Category | None = None
     subject: str | None = Field(None, min_length=1, max_length=100)
@@ -257,6 +263,22 @@ def track_issue(request: HttpRequest, token: str):
     return get_object_or_404(
         Issue.objects.select_related("room"), tracking_token=token
     )
+
+
+@router.get("/map/issues", response=list[MapIssueOut])
+def map_issues(
+    request: HttpRequest, building: str | None = None, floor: int | None = None
+):
+    # public, so only category, status and room are sent
+    # only get the open and in progress tickets to avoid clutter
+    issues = Issue.objects.select_related("room").filter(
+        status__in=[Status.OPEN, Status.IN_PROGRESS]
+    )
+    if building:
+        issues = issues.filter(room__building__iexact=building)
+    if floor is not None:  # account for 0
+        issues = issues.filter(room__floor=floor)
+    return issues
 
 
 @router.post("/reports/{token}/photos", response={201: PhotoOut})

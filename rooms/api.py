@@ -76,7 +76,7 @@ def search_rooms(search: str | None, building: str | None):
 @paginate
 def search_public_rooms(
     request: HttpRequest,
-    search: str,
+    search: str | None = None,
     building: str | None = None,
 ):
     return search_rooms(search, building)
@@ -141,7 +141,7 @@ def room_qr(request: HttpRequest, room_id: int):
     return response
 
 
-@router.get("/staff/buildings", response=list[BuildingOut], auth=StaffAuth())
+@router.get("/buildings", response=list[BuildingOut])
 def list_buildings(request: HttpRequest):
     floors: dict[str, list[int]] = {}
     pairs = (

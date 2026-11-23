@@ -137,16 +137,16 @@ POST /api/v1/auth/refresh
 
 | Method | Path | Access | Description |
 |---|---|---|---|
-| GET | `/rooms` | Public | Search rooms, paginated |
+| GET | `/rooms` | Public | Rooms, paginated |
 | GET | `/rooms/{token}` | Public | Room for a QR token |
-| GET | `/staff/rooms` | Staff | Rooms, paginated |
-| GET | `/staff/buildings` | Staff | Buildings and their floors |
+| GET | `/buildings` | Public | Buildings and their floors |
+| GET | `/staff/rooms` | Staff | Rooms with ids, paginated |
 | GET | `/staff/rooms/{room_id}/qr` | Staff | QR code as PNG |
 | POST | `/staff/rooms` | Superuser | Create a room |
 | PATCH | `/staff/rooms/{room_id}` | Superuser | Change a room |
 | DELETE | `/staff/rooms/{room_id}` | Superuser | Delete a room |
 
-Filters on `GET /rooms` and `GET /staff/rooms`:
+Filters on `GET /rooms` and `GET /staff/rooms` (all optional):
 
 | Param | Example | Description |
 |---|---|---|
@@ -154,9 +154,8 @@ Filters on `GET /rooms` and `GET /staff/rooms`:
 | `building` | `Odense` | Not case sensitive |
 | `limit`, `offset` | `20`, `0` | Pagination |
 
-`search` is required on `GET /rooms` and optional on `GET /staff/rooms`.
-The public search also returns the `qr_token`, so a reporter can find a
-room without scanning:
+The public list also returns the `qr_token`, so a reporter can find a room
+without scanning:
 
 ```
 GET /api/v1/rooms?search=u20
@@ -166,7 +165,7 @@ GET /api/v1/rooms?search=u20
                 "qr_token": "Ab1..."}], "count": 1}
 ```
 
-`GET /staff/buildings` is meant for filter dropdowns:
+`GET /buildings` is meant for filter dropdowns:
 
 ```
 200 [{"building": "Odense", "floors": [0, 1, 2]}]
@@ -196,6 +195,7 @@ directly. Fetch it with the header and show it with an object URL
 |---|---|---|---|
 | POST | `/rooms/{token}/issues` | Public | Report an issue |
 | GET | `/reports/{tracking_token}` | Public | Status of a reported issue |
+| GET | `/map/issues` | Public | Open issues for the public map |
 | POST | `/reports/{tracking_token}/photos` | Public | Add a photo |
 | GET | `/issues` | Staff | List issues, paginated |
 | GET | `/issues/{issue_id}` | Staff | One issue with its history |
@@ -252,6 +252,17 @@ file=<jpg or png>
 
 At most 3 photos per issue and 10 MB per photo. Only jpg and png are
 allowed. The EXIF data (GPS, camera etc.) is removed before saving.
+
+Issues for the public map. Only `open` and `in_progress` issues are
+listed, and only with category, status and room. Optional `?building=`:
+
+```
+GET /api/v1/map/issues
+
+200 [{"category": "it_av", "status": "open",
+      "room": {"code": "U20", "name": "Lecture room",
+               "building": "Odense", "floor": 1}}]
+```
 
 Filters on `GET /issues` (all optional):
 

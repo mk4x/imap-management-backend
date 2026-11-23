@@ -180,11 +180,11 @@ def test_list_rooms_search_and_building(client, auth, room):
     assert [r["code"] for r in by_building["items"]] == ["U1", "U20"]
 
 
-def test_list_buildings(client, auth, room):
+def test_list_buildings_public(client, room):
     Room.objects.create(code="U21", building="Odense", floor=1)
     Room.objects.create(code="U30", building="Odense", floor=3)
-    Room.objects.create(code="I1", building="Imada", floor=0)
-    response = client.get("/api/v1/staff/buildings", headers=auth)
+    Room.objects.create(code="SEMINAR ROOM", building="Imada", floor=0)
+    response = client.get("/api/v1/buildings")
     assert response.json() == [
         {"building": "Imada", "floors": [0]},
         {"building": "Odense", "floors": [1, 3]},
@@ -225,5 +225,9 @@ def test_search_nothing_found(client, db):
     }
 
 
-def test_search_rooms_requires_search(client, db):
-    assert client.get("/api/v1/rooms").status_code == 422
+def test_list_rooms_public_without_search(client, db):
+    Room.objects.create(code="U20", building="Odense", floor=1)
+    Room.objects.create(code="I1", building="Imada", floor=0)
+    response = client.get("/api/v1/rooms")
+    assert response.status_code == 200
+    assert [r["code"] for r in response.json()["items"]] == ["I1", "U20"]
