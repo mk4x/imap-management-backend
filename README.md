@@ -69,9 +69,11 @@ staff endpoints.
 | Admin | Staff in the `admin` group | `Authorization: Bearer <access>` |
 | Superuser | Superadmins (`is_superuser`) | `Authorization: Bearer <access>` |
 
-Superusers are also admins, and admins are also staff. Users and the
-`admin` group are made in the Django admin at `/admin/`. The role is shown
-as `worker`, `admin` or `superadmin` in `/auth/me` and `/staff/users`.
+Superusers are also admins, and admins are also staff. Admins make workers
+with `POST /staff/users`, and superusers make a worker an admin with
+`PATCH /staff/users/{user_id}`. Superusers themselves are only made in the
+Django admin at `/admin/`. The role is shown as `worker`, `admin` or
+`superadmin` in `/auth/me` and `/staff/users`.
 
 ### How the QR flow works
 
@@ -109,6 +111,8 @@ page.
 | POST | `/auth/refresh` | Public | Get a new access token |
 | GET | `/auth/me` | Staff | The logged in user |
 | GET | `/staff/users` | Staff | All active staff users |
+| POST | `/staff/users` | Admin | Create a worker |
+| PATCH | `/staff/users/{user_id}` | Superuser | Change role |
 
 Only staff users can log in. The access token lasts 15 minutes and the
 refresh token 7 days.
@@ -132,6 +136,26 @@ POST /api/v1/auth/refresh
 ```
 200 {"id": 3, "username": "worker", "role": "worker"}
 ```
+
+Create a worker. The password must be at least 8 characters:
+
+```
+POST /api/v1/staff/users
+{"username": "anna", "password": "longpassword"}
+
+201 {"id": 4, "username": "anna", "role": "worker"}
+```
+
+Change the role of a user, `worker` or `admin`:
+
+```
+PATCH /api/v1/staff/users/4
+{"role": "admin"}
+
+200 {"id": 4, "username": "anna", "role": "admin"}
+```
+
+Deactivating users and resetting passwords is still done in `/admin/`.
 
 #### Rooms
 
@@ -395,6 +419,6 @@ Errors return JSON with a `detail` field:
 | 401 | Missing, invalid or expired token |
 | 403 | Logged in but not allowed (superuser endpoints, assigning as non-admin) |
 | 404 | Unknown token, room, issue or photo |
-| 409 | Duplicate room code, deleting a room with issues, or claiming an issue that is not open or already claimed |
+| 409 | Duplicate room code or username, deleting a room with issues, or claiming an issue that is not open or already claimed |
 | 413 | Photo larger than 10 MB |
 | 422 | Request body does not match the schema |
