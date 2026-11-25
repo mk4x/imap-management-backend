@@ -244,17 +244,19 @@ def test_map_shows_only_active_issues_without_details(client, room):
         Issue.objects.create(
             room=room,
             category="it_av",
-            description="Projector",
+            subject="Projector",
+            description="It makes a weird noise",
             status=status,
             reporter_email="imverysensitive@student.sdu.dk",
         )
     response = client.get("/api/v1/map/issues")
     assert response.status_code == 200
     room_test = {"code": "U20", "name": "", "building": "Odense", "floor": 1}
-    # assure the sensitive email is not in here
+    shown = {"category": "it_av", "subject": "Projector", "room": room_test}
+    # assure the sensitive email and description are not in here
     assert sorted(response.json(), key=lambda i: i["status"]) == [
-        {"category": "it_av", "status": "in_progress", "room": room_test},
-        {"category": "it_av", "status": "open", "room": room_test},
+        {**shown, "status": "in_progress"},
+        {**shown, "status": "open"},
     ]
 
 
