@@ -100,3 +100,33 @@ def test_admin_auth_allows_admin(rf, staff):
     staff.groups.add(Group.objects.get(name=ADMIN_GROUP))
     token = create_token(staff.pk, "access")
     assert AdminAuth().authenticate(rf.get("/"), token) == staff
+
+
+@pytest.fixture
+def root(db):
+    return User.objects.create_user("root", is_staff=True, is_superuser=True)
+
+
+def send(client, method, url, user, data):
+    token = create_token(user.pk, "access")
+    return getattr(client, method)(
+        url,
+        data,
+        content_type="application/json",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+
+def test_admin_creates_worker(client, staff):
+    staff.groups.add(Group.objects.get(name=ADMIN_GROUP))
+    data = {"username": "new", "password": "longpassword"}
+    response = send(client, "post", "/api/v1/staff/users", staff, data)
+    assert response.status_code == 201
+    assert response.json()["role"] == "worker"
+    assert login(client, "new", "longpassword").status_code == 200
+
+
+def test_superuser_changes_role(client, root, staff):
+    url = f"/api/v1/staff/users/{staff.pk}"
+    response = send(client, "patch", url, root, {"role": "admin"})
+    assert response.json()["role"] == "admin"
