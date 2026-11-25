@@ -279,12 +279,13 @@ At most 3 photos per issue and 10 MB per photo. Only jpg and png are
 allowed. The EXIF data (GPS, camera etc.) is removed before saving.
 
 Issues for the public map. Only `open` and `in_progress` issues are
-listed, and only with category, status and room. Optional `?building=`:
+listed, and only with category, subject, status and room. Optional
+`?building=`:
 
 ```
 GET /api/v1/map/issues
 
-200 [{"category": "it_av", "status": "open",
+200 [{"category": "it_av", "subject": "Projector", "status": "open",
       "room": {"code": "U20", "name": "Lecture room",
                "building": "Odense", "floor": 1}}]
 ```

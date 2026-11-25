@@ -107,8 +107,10 @@ class IssueStatusOut(Schema):
     updated_at: datetime
 
 
+# subject is public on purpose (FR-19), description and reporter are not
 class MapIssueOut(Schema):
     category: Category
+    subject: str
     status: Status
     room: RoomOut
 
