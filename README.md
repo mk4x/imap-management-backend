@@ -257,6 +257,7 @@ GET /api/v1/reports/{tracking_token}
 200 {
   "id": 12,
   "category": "it_av",
+  "subject": "Projector",
   "status": "in_progress",
   "room": {"code": "U20", "name": "Lecture room",
            "building": "Odense", "floor": 1},
