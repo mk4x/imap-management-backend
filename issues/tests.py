@@ -230,6 +230,7 @@ def test_track_reported_issue(client, room):
     response = client.get(f"/api/v1/reports/{token}")
     assert response.status_code == 200
     assert response.json()["status"] == "open"
+    assert response.json()["subject"] == "Projector"
     assert "description" not in response.json()
 
 

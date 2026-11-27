@@ -101,6 +101,7 @@ class IssueDetailOut(IssueOut):
 class IssueStatusOut(Schema):
     id: int
     category: Category
+    subject: str
     status: Status
     room: RoomOut
     created_at: datetime
