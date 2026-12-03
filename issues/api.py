@@ -260,6 +260,9 @@ def update_issue(request: HttpRequest, issue_id: int, payload: IssueUpdate):
     old_status, old_assignee = issue.status, issue.assignee
     for field, value in data.items():
         setattr(issue, field, value)
+    # unassigning an in progress issue makes it open again, so it can be claimed
+    if issue.assignee is None and issue.status == Status.IN_PROGRESS:
+        issue.status = Status.OPEN
     issue.save()
     issue.refresh_from_db()
     log_changes(issue, user, old_status, old_assignee, note)
