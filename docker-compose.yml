@@ -28,6 +28,7 @@ services:
       - media:/app/media
     command: >
       sh -c "python manage.py migrate &&
+             python manage.py import_rooms maps/dust2/map.geojson &&
              gunicorn config.wsgi --bind 0.0.0.0:8000"
 
 volumes:
