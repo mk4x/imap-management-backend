@@ -5,7 +5,7 @@ from django.contrib.auth.models import User
 from django.db import transaction
 from django.http import FileResponse, HttpRequest
 from django.shortcuts import get_object_or_404
-from ninja import Field, File, Query, Router, Schema, UploadedFile
+from ninja import Field, File, Router, Schema, UploadedFile
 from ninja import Status as ResponseStatus
 from ninja.errors import HttpError
 from ninja.pagination import paginate
@@ -180,8 +180,7 @@ def report_issue(request: HttpRequest, token: str, payload: IssueIn):
 @paginate
 def list_issues(
     request: HttpRequest,
-    # repeat it to get more than one, ?status=open&status=in_progress
-    status: Query[list[Status] | None] = None,
+    status: Status | None = None,
     building: str | None = None,
     room: str | None = None,
     category: Category | None = None,
@@ -196,7 +195,7 @@ def list_issues(
     )  # prefetch so that we do less queries
 
     if status:
-        issues = issues.filter(status__in=status)
+        issues = issues.filter(status=status)
     if building:
         issues = issues.filter(room__building__iexact=building)
     if room:
