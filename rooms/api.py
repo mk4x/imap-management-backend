@@ -4,6 +4,7 @@ import qrcode
 from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.db.models import ProtectedError, Q
+from django.db.models.functions import Length
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404
 from ninja import Field, Router, Schema
@@ -69,7 +70,8 @@ def search_rooms(search: str | None, building: str | None):
         )
     if building:
         rooms = rooms.filter(building__iexact=building)
-    return rooms
+    # shorter codes first, so D2 comes before D10
+    return rooms.order_by("building", Length("code"), "code")
 
 
 @router.get("/rooms", response=list[RoomSearchOut])
