@@ -281,7 +281,8 @@ allowed. The EXIF data (GPS, camera etc.) is removed before saving.
 
 Issues for the public map. Only `open` and `in_progress` issues are
 listed, and only with category, subject, status and room. Optional
-`?building=`:
+`?building=`, `?floor=`, `?room=` (room code, not case sensitive) and
+`?status=` (`open` or `in_progress`, repeat it for both):
 
 ```
 GET /api/v1/map/issues
