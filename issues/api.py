@@ -293,7 +293,12 @@ def track_issue(request: HttpRequest, token: str):
 
 @router.get("/map/issues", response=list[MapIssueOut])
 def map_issues(
-    request: HttpRequest, building: str | None = None, floor: int | None = None
+    request: HttpRequest,
+    building: str | None = None,
+    floor: int | None = None,
+    room: str | None = None,
+    # repeat it to get more than one, ?status=open&status=in_progress
+    status: Query[list[Status] | None] = None,
 ):
     # public, so only category, status and room are sent
     # only get the open and in progress tickets to avoid clutter
@@ -304,6 +309,11 @@ def map_issues(
         issues = issues.filter(room__building__iexact=building)
     if floor is not None:  # account for 0
         issues = issues.filter(room__floor=floor)
+    if room:
+        issues = issues.filter(room__code__iexact=room)
+    if status:
+        # stays inside open and in progress, closed tickets are never public
+        issues = issues.filter(status__in=status)
     return issues
 
 
