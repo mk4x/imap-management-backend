@@ -1,0 +1,899 @@
+{
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "type": "Feature",
+            "id": "BUILDING-1",
+            "feature_type": "building",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            0.0,
+                            0.0
+                        ],
+                        [
+                            0.000359729,
+                            0.0
+                        ],
+                        [
+                            0.000359729,
+                            0.000179864
+                        ],
+                        [
+                            0.0,
+                            0.000179864
+                        ],
+                        [
+                            0.0,
+                            0.0
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "category": "unspecified",
+                "name": {
+                    "en": "Test building"
+                }
+            }
+        },
+        {
+            "type": "Feature",
+            "id": "LEVEL-0",
+            "feature_type": "level",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            0.0,
+                            0.0
+                        ],
+                        [
+                            0.000359729,
+                            0.0
+                        ],
+                        [
+                            0.000359729,
+                            0.000179864
+                        ],
+                        [
+                            0.0,
+                            0.000179864
+                        ],
+                        [
+                            0.0,
+                            0.0
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "category": "unspecified",
+                "ordinal": 0,
+                "outdoor": false,
+                "short_name": {
+                    "en": "0"
+                },
+                "building_ids": [
+                    "building-1"
+                ]
+            }
+        },
+        {
+            "type": "Feature",
+            "id": "LEVEL-1",
+            "feature_type": "level",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            0.0,
+                            0.0
+                        ],
+                        [
+                            0.000359729,
+                            0.0
+                        ],
+                        [
+                            0.000359729,
+                            0.000179864
+                        ],
+                        [
+                            0.0,
+                            0.000179864
+                        ],
+                        [
+                            0.0,
+                            0.0
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "category": "unspecified",
+                "ordinal": 1,
+                "outdoor": false,
+                "short_name": {
+                    "en": "1"
+                },
+                "building_ids": [
+                    "building-1"
+                ]
+            }
+        },
+        {
+            "type": "Feature",
+            "id": "HALL-0",
+            "feature_type": "unit",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            0.0,
+                            7.1946e-05
+                        ],
+                        [
+                            0.000359729,
+                            7.1946e-05
+                        ],
+                        [
+                            0.000359729,
+                            0.000107919
+                        ],
+                        [
+                            0.0,
+                            0.000107919
+                        ],
+                        [
+                            0.0,
+                            7.1946e-05
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "category": "walkway",
+                "level_id": "LEVEL-0",
+                "restriction": null,
+                "name": {
+                    "en": "Hall"
+                }
+            }
+        },
+        {
+            "type": "Feature",
+            "id": "ROOM-A",
+            "feature_type": "unit",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            0.0,
+                            0.0
+                        ],
+                        [
+                            0.000125905,
+                            0.0
+                        ],
+                        [
+                            0.000125905,
+                            7.1946e-05
+                        ],
+                        [
+                            0.0,
+                            7.1946e-05
+                        ],
+                        [
+                            0.0,
+                            0.0
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "category": "room",
+                "level_id": "LEVEL-0",
+                "restriction": null,
+                "name": {
+                    "en": "Room A"
+                }
+            }
+        },
+        {
+            "type": "Feature",
+            "id": "ROOM-B",
+            "feature_type": "unit",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            0.000125905,
+                            0.0
+                        ],
+                        [
+                            0.00025181,
+                            0.0
+                        ],
+                        [
+                            0.00025181,
+                            7.1946e-05
+                        ],
+                        [
+                            0.000125905,
+                            7.1946e-05
+                        ],
+                        [
+                            0.000125905,
+                            0.0
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "category": "room",
+                "level_id": "LEVEL-0",
+                "restriction": null,
+                "name": {
+                    "en": "Room B"
+                }
+            }
+        },
+        {
+            "type": "Feature",
+            "id": "ROOM-C",
+            "feature_type": "unit",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            0.0,
+                            0.000107919
+                        ],
+                        [
+                            0.000125905,
+                            0.000107919
+                        ],
+                        [
+                            0.000125905,
+                            0.000179864
+                        ],
+                        [
+                            0.0,
+                            0.000179864
+                        ],
+                        [
+                            0.0,
+                            0.000107919
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "category": "room",
+                "level_id": "LEVEL-0",
+                "restriction": null,
+                "name": {
+                    "en": "Room C"
+                }
+            }
+        },
+        {
+            "type": "Feature",
+            "id": "ROOM-D",
+            "feature_type": "unit",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            0.000125905,
+                            0.000107919
+                        ],
+                        [
+                            0.00025181,
+                            0.000107919
+                        ],
+                        [
+                            0.00025181,
+                            0.000179864
+                        ],
+                        [
+                            0.000125905,
+                            0.000179864
+                        ],
+                        [
+                            0.000125905,
+                            0.000107919
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "category": "room",
+                "level_id": "LEVEL-0",
+                "restriction": null,
+                "name": {
+                    "en": "Room D"
+                }
+            }
+        },
+        {
+            "type": "Feature",
+            "id": "CLOSET",
+            "feature_type": "unit",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            0.00025181,
+                            0.0
+                        ],
+                        [
+                            0.000269796,
+                            0.0
+                        ],
+                        [
+                            0.000269796,
+                            7.1946e-05
+                        ],
+                        [
+                            0.00025181,
+                            7.1946e-05
+                        ],
+                        [
+                            0.00025181,
+                            0.0
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "category": "room",
+                "level_id": "LEVEL-0",
+                "restriction": null,
+                "name": {
+                    "en": "Closet (no door)"
+                }
+            }
+        },
+        {
+            "type": "Feature",
+            "id": "ELEVATOR-0",
+            "feature_type": "unit",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            0.000269796,
+                            0.0
+                        ],
+                        [
+                            0.000359729,
+                            0.0
+                        ],
+                        [
+                            0.000359729,
+                            7.1946e-05
+                        ],
+                        [
+                            0.000269796,
+                            7.1946e-05
+                        ],
+                        [
+                            0.000269796,
+                            0.0
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "category": "elevator",
+                "level_id": "LEVEL-0",
+                "restriction": null,
+                "name": {
+                    "en": "Lift"
+                }
+            }
+        },
+        {
+            "type": "Feature",
+            "id": "STAIRS-0",
+            "feature_type": "unit",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            0.000269796,
+                            0.000107919
+                        ],
+                        [
+                            0.000359729,
+                            0.000107919
+                        ],
+                        [
+                            0.000359729,
+                            0.000179864
+                        ],
+                        [
+                            0.000269796,
+                            0.000179864
+                        ],
+                        [
+                            0.000269796,
+                            0.000107919
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "category": "stairs",
+                "level_id": "LEVEL-0",
+                "restriction": null,
+                "name": {
+                    "en": "Stairs"
+                }
+            }
+        },
+        {
+            "type": "Feature",
+            "id": "DOOR-A",
+            "feature_type": "opening",
+            "geometry": {
+                "type": "LineString",
+                "coordinates": [
+                    [
+                        5.3959e-05,
+                        7.1946e-05
+                    ],
+                    [
+                        7.1946e-05,
+                        7.1946e-05
+                    ]
+                ]
+            },
+            "properties": {
+                "category": "pedestrian",
+                "level_id": "LEVEL-0",
+                "door": {
+                    "type": "open"
+                }
+            }
+        },
+        {
+            "type": "Feature",
+            "id": "DOOR-B",
+            "feature_type": "opening",
+            "geometry": {
+                "type": "LineString",
+                "coordinates": [
+                    [
+                        0.000179864,
+                        7.1946e-05
+                    ],
+                    [
+                        0.000197851,
+                        7.1946e-05
+                    ]
+                ]
+            },
+            "properties": {
+                "category": "pedestrian",
+                "level_id": "LEVEL-0",
+                "door": {
+                    "type": "open"
+                }
+            }
+        },
+        {
+            "type": "Feature",
+            "id": "DOOR-C",
+            "feature_type": "opening",
+            "geometry": {
+                "type": "LineString",
+                "coordinates": [
+                    [
+                        5.3959e-05,
+                        0.000107919
+                    ],
+                    [
+                        7.1946e-05,
+                        0.000107919
+                    ]
+                ]
+            },
+            "properties": {
+                "category": "pedestrian",
+                "level_id": "LEVEL-0",
+                "door": {
+                    "type": "open"
+                }
+            }
+        },
+        {
+            "type": "Feature",
+            "id": "DOOR-D",
+            "feature_type": "opening",
+            "geometry": {
+                "type": "LineString",
+                "coordinates": [
+                    [
+                        0.000179864,
+                        0.000107919
+                    ],
+                    [
+                        0.000197851,
+                        0.000107919
+                    ]
+                ]
+            },
+            "properties": {
+                "category": "pedestrian",
+                "level_id": "LEVEL-0",
+                "door": {
+                    "type": "open"
+                }
+            }
+        },
+        {
+            "type": "Feature",
+            "id": "DOOR-LIFT-0",
+            "feature_type": "opening",
+            "geometry": {
+                "type": "LineString",
+                "coordinates": [
+                    [
+                        0.000305769,
+                        7.1946e-05
+                    ],
+                    [
+                        0.000323756,
+                        7.1946e-05
+                    ]
+                ]
+            },
+            "properties": {
+                "category": "pedestrian",
+                "level_id": "LEVEL-0",
+                "door": {
+                    "type": "open"
+                }
+            }
+        },
+        {
+            "type": "Feature",
+            "id": "DOOR-STAIRS-0",
+            "feature_type": "opening",
+            "geometry": {
+                "type": "LineString",
+                "coordinates": [
+                    [
+                        0.000305769,
+                        0.000107919
+                    ],
+                    [
+                        0.000323756,
+                        0.000107919
+                    ]
+                ]
+            },
+            "properties": {
+                "category": "pedestrian",
+                "level_id": "LEVEL-0",
+                "door": {
+                    "type": "open"
+                }
+            }
+        },
+        {
+            "type": "Feature",
+            "id": "HALL-1",
+            "feature_type": "unit",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            0.0,
+                            7.1946e-05
+                        ],
+                        [
+                            0.000359729,
+                            7.1946e-05
+                        ],
+                        [
+                            0.000359729,
+                            0.000107919
+                        ],
+                        [
+                            0.0,
+                            0.000107919
+                        ],
+                        [
+                            0.0,
+                            7.1946e-05
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "category": "walkway",
+                "level_id": "LEVEL-1",
+                "restriction": null,
+                "name": {
+                    "en": "Hall"
+                }
+            }
+        },
+        {
+            "type": "Feature",
+            "id": "ROOM-E",
+            "feature_type": "unit",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            0.0,
+                            0.0
+                        ],
+                        [
+                            0.000125905,
+                            0.0
+                        ],
+                        [
+                            0.000125905,
+                            7.1946e-05
+                        ],
+                        [
+                            0.0,
+                            7.1946e-05
+                        ],
+                        [
+                            0.0,
+                            0.0
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "category": "room",
+                "level_id": "LEVEL-1",
+                "restriction": null,
+                "name": {
+                    "en": "Room E"
+                }
+            }
+        },
+        {
+            "type": "Feature",
+            "id": "ROOM-F",
+            "feature_type": "unit",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            0.000125905,
+                            0.000107919
+                        ],
+                        [
+                            0.00025181,
+                            0.000107919
+                        ],
+                        [
+                            0.00025181,
+                            0.000179864
+                        ],
+                        [
+                            0.000125905,
+                            0.000179864
+                        ],
+                        [
+                            0.000125905,
+                            0.000107919
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "category": "room",
+                "level_id": "LEVEL-1",
+                "restriction": null,
+                "name": {
+                    "en": "Room F"
+                }
+            }
+        },
+        {
+            "type": "Feature",
+            "id": "ELEVATOR-1",
+            "feature_type": "unit",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            0.000269796,
+                            0.0
+                        ],
+                        [
+                            0.000359729,
+                            0.0
+                        ],
+                        [
+                            0.000359729,
+                            7.1946e-05
+                        ],
+                        [
+                            0.000269796,
+                            7.1946e-05
+                        ],
+                        [
+                            0.000269796,
+                            0.0
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "category": "elevator",
+                "level_id": "LEVEL-1",
+                "restriction": null,
+                "name": {
+                    "en": "Lift"
+                }
+            }
+        },
+        {
+            "type": "Feature",
+            "id": "STAIRS-1",
+            "feature_type": "unit",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            0.000269796,
+                            0.000107919
+                        ],
+                        [
+                            0.000359729,
+                            0.000107919
+                        ],
+                        [
+                            0.000359729,
+                            0.000179864
+                        ],
+                        [
+                            0.000269796,
+                            0.000179864
+                        ],
+                        [
+                            0.000269796,
+                            0.000107919
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "category": "stairs",
+                "level_id": "LEVEL-1",
+                "restriction": null,
+                "name": {
+                    "en": "Stairs"
+                }
+            }
+        },
+        {
+            "type": "Feature",
+            "id": "DOOR-E",
+            "feature_type": "opening",
+            "geometry": {
+                "type": "LineString",
+                "coordinates": [
+                    [
+                        5.3959e-05,
+                        7.1946e-05
+                    ],
+                    [
+                        7.1946e-05,
+                        7.1946e-05
+                    ]
+                ]
+            },
+            "properties": {
+                "category": "pedestrian",
+                "level_id": "LEVEL-1",
+                "door": {
+                    "type": "open"
+                }
+            }
+        },
+        {
+            "type": "Feature",
+            "id": "DOOR-F",
+            "feature_type": "opening",
+            "geometry": {
+                "type": "LineString",
+                "coordinates": [
+                    [
+                        0.000179864,
+                        0.000107919
+                    ],
+                    [
+                        0.000197851,
+                        0.000107919
+                    ]
+                ]
+            },
+            "properties": {
+                "category": "pedestrian",
+                "level_id": "LEVEL-1",
+                "door": {
+                    "type": "open"
+                }
+            }
+        },
+        {
+            "type": "Feature",
+            "id": "DOOR-LIFT-1",
+            "feature_type": "opening",
+            "geometry": {
+                "type": "LineString",
+                "coordinates": [
+                    [
+                        0.000305769,
+                        7.1946e-05
+                    ],
+                    [
+                        0.000323756,
+                        7.1946e-05
+                    ]
+                ]
+            },
+            "properties": {
+                "category": "pedestrian",
+                "level_id": "LEVEL-1",
+                "door": {
+                    "type": "open"
+                }
+            }
+        },
+        {
+            "type": "Feature",
+            "id": "DOOR-STAIRS-1",
+            "feature_type": "opening",
+            "geometry": {
+                "type": "LineString",
+                "coordinates": [
+                    [
+                        0.000305769,
+                        0.000107919
+                    ],
+                    [
+                        0.000323756,
+                        0.000107919
+                    ]
+                ]
+            },
+            "properties": {
+                "category": "pedestrian",
+                "level_id": "LEVEL-1",
+                "door": {
+                    "type": "open"
+                }
+            }
+        }
+    ]
+}
