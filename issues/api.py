@@ -37,7 +37,7 @@ NoteText = Annotated[
 class IssueIn(Schema):
     category: Category
     subject: str = Field(min_length=1, max_length=100)
-    description: str = Field(min_length=1, max_length=2000)
+    description: str = Field(min_length=1, max_length=500)
     reporter_type: ReporterType = ReporterType.OTHER
     reporter_email: EmailStr | None = None
 
@@ -119,7 +119,7 @@ class MapIssueOut(Schema):
 class IssueUpdate(Schema):
     category: Category | None = None
     subject: str | None = Field(None, min_length=1, max_length=100)
-    description: str | None = Field(None, min_length=1, max_length=2000)
+    description: str | None = Field(None, min_length=1, max_length=500)
     status: Status | None = None
     assignee_id: int | None = None
     reporter_type: ReporterType | None = None
