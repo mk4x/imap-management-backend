@@ -80,10 +80,10 @@ def test_report_issue_invalid_category(client, room):
     assert not Issue.objects.exists()
 
 
-def test_report_description_max_2000(client, room):
-    data = {"category": "it_av", "subject": "a", "description": "a" * 2000}
+def test_report_description_max_500(client, room):
+    data = {"category": "it_av", "subject": "a", "description": "a" * 500}
     assert report(client, room.qr_token, data).status_code == 201
-    data["description"] = "a" * 2001
+    data["description"] = "a" * 501
     assert report(client, room.qr_token, data).status_code == 422
 
 
